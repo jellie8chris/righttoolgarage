@@ -7,3 +7,5 @@ Source for https://righttoolgarage.com
 - `app.js`, `style.css`: front-end script and styles
 
 Netlify builds and deploys automatically on every push to `main`.
+
+To update the site, edit the files and push to main.
