@@ -74,10 +74,21 @@ ${pop.map(j => card(rUrl(j), `${j.diff} · ${j.time}`, j.name)).join("")}
 
 function garage() {
   const pickData = V.map(v => ({ id: v.id, make: v.make, model: v.model, y: v.y, e: engines(v) }));
+  const years = [...new Set(V.flatMap(v => { const a = []; for (let i = v.y[0]; i <= v.y[1]; i++) a.push(i); return a; }))].sort((a, b) => b - a);
   const body = `<main><div class="w" style="max-width:900px"><div class="crumb"><a href="/">Home</a> / My Garage</div><h1 style="font-size:clamp(34px,5vw,48px)">My Garage</h1>
-<p class="sub">Save your vehicles to jump straight to their repairs. Your default vehicle shows first.</p>
+<p class="sub">Save all your vehicles to jump straight to their repairs. Your default vehicle shows first.</p>
 <div id="garage"><noscript><p>My Garage needs JavaScript turned on.</p></noscript></div>
-<p class="sub gnote" id="gsync"></p></div></main>
+<p class="sub gnote" id="gsync"></p>
+<section class="gadd" id="add" hidden><h2 id="gah">Add a vehicle</h2><p class="sub">Add as many as you like. Each one is saved as soon as you add it.</p>
+<p class="gamsg" id="gamsg" aria-live="polite" hidden></p>
+<form id="gaform" class="gform"><label>Year<select id="gay" name="year"><option value="">Choose year</option>${years.map(y => `<option>${y}</option>`).join("")}</select></label>
+<label>Make<select id="gamk" disabled><option value="">Choose make</option></select></label>
+<label>Model<select id="gamd" disabled><option value="">Choose model</option></select></label>
+<label><span>Engine <span class="opt">(optional)</span></span><select id="gaen" disabled><option value="">Choose engine</option></select></label>
+<label class="wide"><span>Nickname <span class="opt">(optional)</span></span><input name="nick" maxlength="30" placeholder="Truck, Daily driver..." autocomplete="off"></label>
+<button class="go wide" id="gabtn" disabled>Add to My Garage</button><p class="wide hint" id="gahint" aria-live="polite">Choose year, make and model to continue.</p></form>
+<div id="gaauth" class="gauth" hidden><p><b>Keep your garage on every device.</b> Create a free account or sign in, and your vehicle is saved right after.</p><div class="authbox"></div><button type="button" class="linkbtn" id="galocal">No thanks, just save it on this device</button></div>
+</section></div></main>
 <script type="application/json" id="vdata">${JSON.stringify(pickData).replace(/</g, "\\u003c")}</script>`;
   return page({ title: "My Garage | RightToolGarage", desc: "Your saved vehicles on RightToolGarage.", url: "/garage/", body, extraHead: '<meta name="robots" content="noindex">' });
 }

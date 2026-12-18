@@ -1,14 +1,8 @@
 // RightToolGarage client script: vehicle picker (home) and job page checklist
-{
-const $ = s => document.querySelector(s);
-const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const save = (k, x) => { try { localStorage.setItem(k, JSON.stringify(x)) } catch (e) {} };
-const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch (e) { return d } };
 
-// Picker
-const vd = $("#vdata");
-if (vd && $("#pk")) {
-  const V = JSON.parse(vd.textContent), y = $("#y"), mk = $("#mk"), md = $("#md"), en = $("#en"), go = $("#gobtn");
+// Year > make > model > engine dropdowns, shared by the home picker and the My Garage add form
+const rtgCascade = (V, y, mk, md, en, onState) => {
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const fit = () => V.filter(v => y.value && +y.value >= v.y[0] && +y.value <= v.y[1]);
   const fillMake = () => {
     const makes = [...new Set(fit().map(v => v.make))].sort();
@@ -23,12 +17,28 @@ if (vd && $("#pk")) {
   const fillEng = () => {
     const v = V.find(x => x.id == md.value), es = v ? v.e : [];
     en.innerHTML = `<option value="">Choose engine</option>` + es.map(e => `<option>${esc(e)}</option>`).join("");
-    en.disabled = !es.length; go.disabled = !md.value;
-    const h = $("#hint"); if (h) h.textContent = md.value ? "" : !y.value ? "Choose year, make and model to continue." : !mk.value ? "Now choose the make." : "Now choose the model.";
+    en.disabled = !es.length; onState();
   };
-  y.onchange = fillMake; mk.onchange = fillModel; md.onchange = fillEng;
+  y.addEventListener("change", fillMake); mk.addEventListener("change", fillModel); md.addEventListener("change", fillEng);
+  const hint = () => md.value ? "" : !y.value ? "Choose year, make and model to continue." : !mk.value ? "Now choose the make." : "Now choose the model.";
+  // refresh keeps any choices the browser restored (back button), or clears the lists after a form reset
+  const refresh = () => { const m = mk.value, d = md.value, e = en.value; fillMake(); mk.value = m; fillModel(); md.value = d; fillEng(); en.value = e; onState(); };
+  return { refresh, hint, pick: () => V.find(v => v.id == md.value) };
+};
+
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const save = (k, x) => { try { localStorage.setItem(k, JSON.stringify(x)) } catch (e) {} };
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch (e) { return d } };
+
+// Picker
+const vd = $("#vdata");
+if (vd && $("#pk")) {
+  const V = JSON.parse(vd.textContent), y = $("#y"), mk = $("#mk"), md = $("#md"), en = $("#en"), go = $("#gobtn");
+  const c = rtgCascade(V, y, mk, md, en, () => { go.disabled = !md.value; const h = $("#hint"); if (h) h.textContent = c.hint(); });
   $("#pk").onsubmit = e => { e.preventDefault(); if (!md.value) return; if (en.value) save("rtg-eng-" + md.value, en.value); location.href = "/" + md.value + "/?y=" + y.value };
-  if (y.value) { const m = mk.value; fillMake(); mk.value = m; fillModel(); }
+  c.refresh();
 }
 
 // Search
@@ -188,6 +198,8 @@ if (job) {
 
   // --- garage helpers ---
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const localOk = () => { try { return !!sessionStorage.getItem("rtg-local-ok") } catch (e) { return false } };
+  const setLocalOk = () => { try { sessionStorage.setItem("rtg-local-ok", "1") } catch (e) {} };
   const ordered = g => [...g.cars].sort((a, b) => (b.id == g.def) - (a.id == g.def));
   const badge = () => { const c = $("#gc"), n = get().cars.length; if (c) { c.textContent = n; c.hidden = !n; } };
   const vdEl = $("#vdata"), VD = vdEl ? JSON.parse(vdEl.textContent) : [];
@@ -201,7 +213,7 @@ if (job) {
   // Home: quick switch
   const mg = $("#mygar");
   if (mg) {
-    const draw = () => { const g = get(); mg.innerHTML = g.cars.length ? `<span class="gl">My Garage</span>${chips(g)}<a href="/garage/">Manage</a>` : ""; mg.hidden = !g.cars.length; };
+    const draw = () => { const g = get(); mg.innerHTML = g.cars.length ? `<span class="gl">My Garage</span>${chips(g)}<a href="/garage/#add">+ Add</a><a href="/garage/">Manage</a>` : ""; mg.hidden = !g.cars.length; };
     onGo(mg); draw(); document.addEventListener("rtg-garage", draw);
   }
 
@@ -213,7 +225,7 @@ if (job) {
     const qy = new URLSearchParams(location.search).get("y");
     const show = () => {
       const g = get(), mine = g.cars.filter(c => c.vid == vid);
-      if (mine.length) { btn.textContent = "Save another"; btn.className = "btn"; msg.innerHTML = `✓ In My Garage as <b>${esc(label(mine[0], name))}</b>. <a href="/garage/">Edit</a>`; }
+      if (mine.length) { btn.textContent = "Save another"; btn.className = "btn"; msg.innerHTML = `✓ In My Garage as <b>${esc(label(mine[0], name))}</b>. <a href="/garage/">Edit</a> · <a href="/garage/#add">Add another vehicle</a>`; }
       else { btn.textContent = "Save to My Garage"; btn.className = "btn r"; msg.textContent = ""; }
       const others = g.cars.filter(c => c.vid != vid), o = others.length ? chips({ ...g, cars: others }) : "";
       oth.innerHTML = o ? `<span class="gl">Switch to</span>${o}` : ""; oth.hidden = !o;
@@ -231,12 +243,12 @@ if (job) {
     f.onsubmit = e => {
       e.preventDefault();
       const car = { id: uid(), vid, name, year: +f.elements.year.value || null, eng: f.elements.eng.value || "", nick: f.elements.nick.value.trim().slice(0, 30), at: new Date().toISOString() };
-      if (hasSession() || sessionStorage.getItem("rtg-local-ok")) return finish(car);
+      if (hasSession() || localOk()) return finish(car);
       // Signed out: offer an account, keep the vehicle ready to save
       pending = car; f.hidden = true; ga.hidden = false;
       authForm(ga.querySelector(".authbox"), () => finish(pending));
     };
-    $("#gslocal").onclick = () => { try { sessionStorage.setItem("rtg-local-ok", "1") } catch (e) {} if (pending) finish(pending); };
+    $("#gslocal").onclick = () => { setLocalOk(); if (pending) finish(pending); };
     show();
   }
 
@@ -249,12 +261,14 @@ if (job) {
       const u = await user();
       el.innerHTML = u ? `Synced to your account (<b>${esc(u.email || "")}</b>). <a href="/account/">Account</a>` : `Saved on this device only. <a href="/account/?next=/garage/">Create an account or sign in</a> to keep your garage on all your devices.`;
     };
+    let fresh = null;
     const render = () => {
-      const g = get();
-      if (!g.cars.length) { gp.innerHTML = `<div class="gempty"><p><b>No vehicles yet.</b></p><p>Pick your vehicle, then tap <b>Save to My Garage</b> on its page.</p><a class="btn r" href="/">Pick your vehicle</a></div>`; return; }
+      const g = get(), nw = fresh; fresh = null;
+      const h = $("#gah"); if (h) h.textContent = g.cars.length ? "Add another vehicle" : "Add your first vehicle";
+      if (!g.cars.length) { gp.innerHTML = `<div class="gempty"><p><b>No vehicles yet.</b> Add your first one below. You can add as many as you like.</p></div>`; return; }
       gp.innerHTML = ordered(g).map(c => {
         const v = VD.find(x => x.id == c.vid) || { y: [c.year, c.year], e: [] };
-        return `<div class="gcar" data-id="${esc(c.id)}"><div class="gtop"><div><b class="gn">${esc(c.nick || vname(c))}</b>${c.id == g.def ? ' <span class="gdef">★ Default</span>' : ""}<div class="sub">${esc(c.nick ? vname(c) : "")}${c.nick && c.eng ? " · " : ""}${esc(c.eng || "")}</div></div>
+        return `<div class="gcar${c.id == nw ? " gnew" : ""}" data-id="${esc(c.id)}"><div class="gtop"><div><b class="gn">${esc(c.nick || vname(c))}</b>${c.id == g.def ? ' <span class="gdef">★ Default</span>' : ""}<div class="sub">${esc(c.nick ? vname(c) : "")}${c.nick && c.eng ? " · " : ""}${esc(c.eng || "")}</div></div>
 <div class="gact"><button type="button" class="btn r" data-act="open">Open repairs</button>${c.id == g.def ? "" : '<button type="button" class="btn" data-act="def">Make default</button>'}<button type="button" class="btn" data-act="edit">Edit</button><button type="button" class="btn" data-act="rm">Remove</button></div></div>
 <form class="gform" hidden><label>Year<select name="year"><option value="">Not set</option>${yearsOf(v).map(y => `<option${y == c.year ? " selected" : ""}>${y}</option>`).join("")}</select></label>
 <label>Engine<select name="eng"><option value="">Not sure</option>${v.e.map(e => `<option${e == c.eng ? " selected" : ""}>${esc(e)}</option>`).join("")}</select></label>
@@ -283,6 +297,34 @@ if (job) {
     });
     document.addEventListener("rtg-garage", () => { render(); syncNote(); });
     render(); syncNote();
+
+    // Add vehicles right here, one after another
+    const af = $("#gaform");
+    if (af) {
+      const sec = $("#add"), ay = $("#gay"), amk = $("#gamk"), amd = $("#gamd"), aen = $("#gaen"), abtn = $("#gabtn"), aga = $("#gaauth"), amsg = $("#gamsg");
+      sec.hidden = false;
+      const ac = rtgCascade(VD, ay, amk, amd, aen, () => { abtn.disabled = !amd.value; $("#gahint").textContent = ac.hint(); });
+      let pending = null;
+      const finish = car => {
+        const g = get(); g.cars.push(car); if (!g.def) g.def = car.id; fresh = car.id; put(g);
+        if (car.eng) save("rtg-eng-" + car.vid, car.eng);
+        pending = null; aga.hidden = true; af.hidden = false; af.reset(); ac.refresh();
+        amsg.innerHTML = `✓ Added <b>${esc(label(car))}</b>. Add another below, or <a href="/${esc(car.vid)}/${car.year ? "?y=" + car.year : ""}">open its repairs</a>.`;
+        amsg.hidden = false;
+      };
+      af.onsubmit = e => {
+        e.preventDefault(); const v = ac.pick(); if (!v) return;
+        const car = { id: uid(), vid: v.id, name: v.make + " " + v.model, year: +ay.value || null, eng: aen.value || "", nick: af.elements.nick.value.trim().slice(0, 30), at: new Date().toISOString() };
+        amsg.hidden = true;
+        if (hasSession() || localOk()) return finish(car);
+        // Signed out: offer an account once, keep the vehicle ready to save
+        pending = car; af.hidden = true; aga.hidden = false;
+        authForm(aga.querySelector(".authbox"), () => finish(pending));
+      };
+      $("#galocal").onclick = () => { setLocalOk(); if (pending) finish(pending); };
+      ac.refresh();
+      if (location.hash == "#add") sec.scrollIntoView();
+    }
   }
 
   // Account page

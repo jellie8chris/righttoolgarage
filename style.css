@@ -188,3 +188,16 @@ footer a{color:#c9ced4}
 .linkbtn{background:none;border:0;padding:8px 0;color:var(--ink);font:inherit;font-size:15px;text-decoration:underline;cursor:pointer}
 #acct .authbox{max-width:480px;margin-top:12px;padding:16px;border:1px solid var(--line);border-radius:10px;background:var(--steel)}
 .gnote a{color:var(--red);font-weight:600}
+/* My Garage: add several vehicles (2026-12-18) */
+.gadd{margin-top:30px;padding-top:22px;border-top:1px solid var(--line)}
+.gadd h2{margin:0 0 4px}
+.gadd .gform{max-width:640px}
+.gadd select{font:inherit;font-size:16px;min-height:48px;border:2px solid #c9ced4;border-radius:8px;padding:0 10px;background:#fff;color:#16181b}
+.gadd select:disabled{background:#e4e7ea;color:#6b7178}
+.gadd .hint{margin:-2px 0 0;font-size:13.5px;color:var(--mut);min-height:1em}
+.gadd .hint:empty{display:none}
+.gamsg{max-width:640px;margin:12px 0 0;padding:10px 14px;border-radius:8px;background:light-dark(#e7f5ec,#173322);color:var(--ink);font-weight:600}
+.gamsg a{color:var(--redd)}
+.gcar.gnew{animation:gnew 2.5s ease-out}
+@keyframes gnew{from{background:light-dark(#fff4c2,#3a3110);border-color:#e0b400}to{background:transparent}}
+@media(max-width:520px){.gadd .gform{grid-template-columns:1fr}}
