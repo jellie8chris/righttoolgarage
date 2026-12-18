@@ -92,9 +92,9 @@ function safety(j, tools) {
   return a;
 }
 function sizes(v, tools) {
-  const m = new Map([[v.lug, "Lug nuts"]]);
+  const m = new Map([[v.lug, /lug bolts/.test(v.lugNote || "") ? "Lug bolts" : "Lug nuts"]]);
   for (const t of tools) {
-    if (!t.size) continue;
+    if (!t.size || !/^\d/.test(t.size)) continue;
     const label = t.name.replace(t.size, "").replace(/ (socket|wrench).*/i, "").trim() || "Battery terminals";
     m.set(t.size, m.has(t.size) ? m.get(t.size) + ", " + label.toLowerCase() : label);
   }
