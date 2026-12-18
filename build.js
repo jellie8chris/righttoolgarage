@@ -169,7 +169,7 @@ ${ENG.has(j.id) ? `<div class="eng"><label for="en">Your engine<select id="en" d
 <ul class="items">${tools.map((t, i) => li("t" + i, t.name, t.size, t.note, t.unsure, t.size ? t.size + " " + t.name : t.name, t.ok)).join("")}</ul>
 ${j.note ? `<p class="callout">${esc(j.note)}</p>` : ""}
 ${j.id == "front-brakes" && v.brakeT ? `<p class="callout">Torque: ${esc(v.brakeT)}.</p>` : ""}
-${v.lugNote ? `<p class="callout">Lug nuts: ${esc(v.lugNote)}.</p>` : ""}
+${v.lugNote ? `<p class="callout">${/lug bolts/.test(v.lugNote) ? "Lug bolts" : "Lug nuts"}: ${esc(v.lugNote.replace(/\.\s*$/, ""))}.</p>` : ""}
 ${j.id == "oil-change" && v.drainNote ? `<p class="callout">${esc(v.drainNote)}</p>` : ""}
 ${j.id == "spark-plugs" && v.plugT ? `<p class="callout">Spark plug torque: ${esc(v.plugT)}. Overtightening can strip the head threads.</p>` : ""}
 <h2>The steps, in short</h2><ol class="steps">${j.steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol>
