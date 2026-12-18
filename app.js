@@ -134,6 +134,11 @@ if (job) {
     document.head.append(s);
   });
   const hasSession = () => { try { return !!localStorage.getItem(SB_TOKEN) } catch (e) { return false } };
+  // Links from our emails (password reset) land with details in the URL hash
+  const AH = location.hash, hp = new URLSearchParams(AH.slice(1));
+  let recovery = hp.get("type") == "recovery" && hp.has("access_token");
+  let linkErr = hp.get("error_description") ? (/expired|invalid/i.test(hp.get("error_description")) ? "That link has expired or was already used. Enter your email to get a new one." : hp.get("error_description")) : "";
+  if ((recovery || linkErr) && location.pathname != "/account/") location.replace("/account/" + AH);
   const user = async () => { if (!hasSession()) return null; try { const c = await sb(); const { data } = await c.auth.getSession(); return data.session ? data.session.user : null; } catch (e) { return null } };
 
   const GK = "rtg-garage";
@@ -168,32 +173,55 @@ if (job) {
   if (hasSession()) pull().then(rows => { if (rows) { save(GK, fromRows(rows)); announce(); } }).catch(() => {});
 
   // Sign-up / sign-in form, used on the account page and when saving a vehicle
-  const authForm = (el, onDone, mode = "signup") => {
+  const friendly = m => /Invalid login/i.test(m) ? "That email and password don't match." : /already registered/i.test(m) ? "That email already has an account. Try Sign in." : /rate limit/i.test(m) ? "Too many emails were sent just now. Please try again in a little while." : /should be different/i.test(m) ? "Pick a password that's different from your old one." : m;
+  const authForm = (el, onDone, mode = "signup", note = "") => {
+    let email = "";
     const draw = () => {
-      el.innerHTML = `<div class="atabs" role="tablist"><button type="button" role="tab" data-m="signup" aria-selected="${mode == "signup"}">Create account</button><button type="button" role="tab" data-m="signin" aria-selected="${mode == "signin"}">Sign in</button></div>
-<form class="gform aform"><label class="wide">Email<input type="email" name="email" required autocomplete="email"></label>
-<label class="wide">Password${mode == "signup" ? ' <span class="opt">(8+ characters)</span>' : ""}<input type="password" name="pw" required minlength="${mode == "signup" ? 8 : 1}" autocomplete="${mode == "signup" ? "new-password" : "current-password"}"></label>
-<div class="wide gbtns"><button class="btn r" type="submit">${mode == "signup" ? "Create account" : "Sign in"}</button></div><p class="wide aerr" aria-live="polite"></p></form>`;
-      el.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { mode = b.dataset.m; draw(); });
-      const f = el.querySelector("form"), err = el.querySelector(".aerr"), btn = f.querySelector("button[type=submit]");
+      const reset = mode == "reset", su = mode == "signup";
+      el.innerHTML = `<div class="atabs" role="tablist"><button type="button" role="tab" data-m="signup" aria-selected="${su}">Create account</button><button type="button" role="tab" data-m="signin" aria-selected="${!su}">Sign in</button></div>
+${note ? `<p class="aerr">${esc(note)}</p>` : ""}${reset ? `<p class="sub" style="margin:10px 0 0">Enter your email and we'll send you a link to set a new password.</p>` : ""}
+<form class="gform aform"><label class="wide">Email<input type="email" name="email" required autocomplete="email" value="${esc(email)}"></label>
+${reset ? "" : `<label class="wide">Password${su ? ' <span class="opt">(8+ characters)</span>' : ""}<input type="password" name="pw" required minlength="${su ? 8 : 1}" autocomplete="${su ? "new-password" : "current-password"}"></label>`}
+<div class="wide gbtns"><button class="btn r" type="submit">${su ? "Create account" : reset ? "Send reset link" : "Sign in"}</button>${mode == "signin" ? '<button type="button" class="linkbtn" data-m="reset">Forgot password?</button>' : reset ? '<button type="button" class="linkbtn" data-m="signin">Back to sign in</button>' : ""}</div><p class="wide aerr" aria-live="polite"></p></form>`;
+      note = "";
+      el.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { email = el.querySelector("input[name=email]").value; mode = b.dataset.m; draw(); });
+      const f = el.querySelector("form"), err = el.querySelector("form .aerr"), btn = f.querySelector("button[type=submit]");
       f.onsubmit = async e => {
-        e.preventDefault(); err.textContent = ""; btn.disabled = true;
-        const email = f.elements.email.value.trim(), password = f.elements.pw.value;
+        e.preventDefault(); err.textContent = ""; err.classList.remove("aok"); btn.disabled = true;
+        email = f.elements.email.value.trim();
         try {
           const c = await sb();
-          const { data, error } = mode == "signup" ? await c.auth.signUp({ email, password }) : await c.auth.signInWithPassword({ email, password });
+          if (reset) {
+            const { error } = await c.auth.resetPasswordForEmail(email, { redirectTo: location.origin + "/account/" });
+            if (error) throw error;
+            err.classList.add("aok"); err.textContent = "If that email has an account, a reset link is on its way. Check your inbox and spam folder."; btn.disabled = false; return;
+          }
+          const password = f.elements.pw.value;
+          const { data, error } = su ? await c.auth.signUp({ email, password }) : await c.auth.signInWithPassword({ email, password });
           if (error) throw error;
           if (!data.session) { err.textContent = "Check your email to confirm your account, then sign in."; btn.disabled = false; return; }
           await mergeAfterLogin().catch(() => {});
           onDone(data.session.user);
         } catch (x) {
-          const m = String(x && x.message || x);
-          err.textContent = /Invalid login/i.test(m) ? "That email and password don't match." : /already registered/i.test(m) ? "That email already has an account. Try Sign in." : m;
+          err.textContent = friendly(String(x && x.message || x));
           btn.disabled = false;
         }
       };
     };
     draw();
+  };
+  // New password form, used after a reset link and for "Change password"
+  const pwForm = (el, onDone, onCancel) => {
+    el.innerHTML = `<form class="gform aform"><label class="wide">New password <span class="opt">(8+ characters)</span><input type="password" name="pw" required minlength="8" autocomplete="new-password"></label>
+<div class="wide gbtns"><button class="btn r" type="submit">Save new password</button>${onCancel ? '<button type="button" class="btn" data-x>Cancel</button>' : ""}</div><p class="wide aerr" aria-live="polite"></p></form>`;
+    const f = el.querySelector("form"), err = f.querySelector(".aerr"), btn = f.querySelector("button[type=submit]");
+    if (onCancel) f.querySelector("[data-x]").onclick = onCancel;
+    f.onsubmit = async e => {
+      e.preventDefault(); err.textContent = ""; btn.disabled = true;
+      try { const c = await sb(); const { error } = await c.auth.updateUser({ password: f.elements.pw.value }); if (error) throw error; onDone(); }
+      catch (x) { err.textContent = friendly(String(x && x.message || x)); btn.disabled = false; }
+    };
+    f.elements.pw.focus();
   };
 
   // --- garage helpers ---
@@ -332,16 +360,40 @@ if (job) {
   if (ac) {
     const next = new URLSearchParams(location.search).get("next");
     const safeNext = next && /^\/[a-z0-9\-\/]*$/i.test(next) ? next : null;
+    let done = "";
     const draw = async () => {
       ac.innerHTML = `<p class="sub">Loading...</p>`;
+      if (recovery) {
+        // Arrived from a password reset email: supabase-js reads the link and signs the person in
+        let ok = false; try { const c = await sb(); const { data } = await c.auth.getSession(); ok = !!data.session; } catch (e) {}
+        recovery = false;
+        if (ok) {
+          ac.innerHTML = `<h2 style="margin-top:0">Set a new password</h2><div class="authbox"></div>`;
+          pwForm(ac.querySelector(".authbox"), async () => { await mergeAfterLogin().catch(() => {}); done = "Your password was updated. You're signed in."; draw(); });
+          return;
+        }
+        ac.innerHTML = `<div class="authbox"></div>`;
+        authForm(ac.querySelector(".authbox"), () => draw(), "reset", "That reset link didn't work. Enter your email to get a new one.");
+        return;
+      }
+      if (linkErr) {
+        const m = linkErr; linkErr = ""; try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+        ac.innerHTML = `<div class="authbox"></div>`;
+        authForm(ac.querySelector(".authbox"), () => { if (safeNext) location.href = safeNext; else draw(); }, "reset", m);
+        return;
+      }
       const u = await user();
       if (!u) {
         ac.innerHTML = `<p>Create a free account to keep <b>My Garage</b> on your phone and computer. Repair guides never need an account.</p><div class="authbox"></div>`;
         authForm(ac.querySelector(".authbox"), () => { if (safeNext) location.href = safeNext; else draw(); });
         return;
       }
-      ac.innerHTML = `<p>Signed in as <b>${esc(u.email || "")}</b>.</p><p><a class="btn r" href="/garage/">Go to My Garage</a> <button type="button" class="btn" id="so">Sign out</button></p>
+      ac.innerHTML = `${done ? `<p class="aok">${esc(done)}</p>` : ""}<p>Signed in as <b>${esc(u.email || "")}</b>.</p><p><a class="btn r" href="/garage/">Go to My Garage</a> <button type="button" class="btn" id="so">Sign out</button></p>
+<h2>Password</h2><div id="cpw"></div>
 <h2>Delete account</h2><p class="sub">This removes your account and your saved vehicles from our servers. It can't be undone.</p><button type="button" class="btn" id="del">Delete my account</button><p class="aerr" id="derr" aria-live="polite"></p>`;
+      done = "";
+      const cpw = () => { $("#cpw").innerHTML = `<button type="button" class="btn" id="cpb">Change password</button>`; $("#cpb").onclick = () => pwForm($("#cpw"), () => { done = "Your password was updated."; draw(); }, cpw); };
+      cpw();
       $("#so").onclick = async () => { const c = await sb(); await c.auth.signOut(); save(GK, { v: 1, cars: [], def: null }); announce(); draw(); };
       $("#del").onclick = async e => {
         const b = e.target;

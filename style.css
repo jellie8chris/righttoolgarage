@@ -201,3 +201,7 @@ footer a{color:#c9ced4}
 .gcar.gnew{animation:gnew 2.5s ease-out}
 @keyframes gnew{from{background:light-dark(#fff4c2,#3a3110);border-color:#e0b400}to{background:transparent}}
 @media(max-width:520px){.gadd .gform{grid-template-columns:1fr}}
+/* password reset (2026-12-18) */
+.aok,.aerr.aok{color:light-dark(#18703a,#5fd08a);font-weight:600}
+p.aok{margin:0 0 12px}
+#cpw .gform{max-width:480px}
