@@ -12,6 +12,8 @@ const truck = fs.readFileSync(path.join(here, "truck.svg.txt"), "utf8");
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const yrs = v => v.y[0] + "-" + v.y[1];
 const vName = v => v.make + " " + v.model;
+// keep "F-150" and "2015-2020" from breaking at the hyphen in big titles
+const nb = s => esc(s).replace(/(\S+-\S+)/g, '<span class="nw">$1</span>');
 const amz = q => "https://www.amazon.com/s?k=" + encodeURIComponent(q);
 const vUrl = v => `/${v.id}/`;
 const jUrl = (v, j) => `/${v.id}/${j.id}/`;
@@ -33,6 +35,7 @@ function page({ title, desc, url, body, extraHead = "" }) {
 <meta property="og:url" content="${SITE}${url}">
 <meta property="og:type" content="website">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css">
 ${extraHead}
@@ -64,8 +67,8 @@ function home() {
 <label><span>Engine <span class="opt">(optional)</span></span><select id="en" disabled><option value="">Choose engine</option></select></label>
 <button class="go" id="gobtn" disabled>Show repairs for my car</button>
 <p class="hint" id="hint" aria-live="polite">Choose year, make and model to continue.</p></form></div>${truck}</div></section>
-<main><div class="w"><div class="hrow"><h2>Popular repairs</h2><a href="/repairs/">All repairs &rarr;</a></div><div class="grid pop">
-${pop.map(j => card(rUrl(j), `${j.diff} · ${j.time}`, j.name)).join("")}
+<main><div class="w"><div class="hrow"><h2>Popular repairs</h2><a href="/repairs/">All repairs &rarr;</a></div><div class="rows pop">
+${pop.map(j => `<a class="rl" href="${rUrl(j)}"><b>${esc(j.name)}</b><span class="meta">${esc(j.diff)} · ${esc(j.time)}</span></a>`).join("")}
 </div><p class="more">Looking for a specific vehicle? <a href="/all/">Browse all ${V.length} vehicles</a> or use the search at the top.</p>
 </div></main>
 <script type="application/json" id="vdata">${JSON.stringify(pickData).replace(/</g, "\\u003c")}</script>`;
@@ -108,13 +111,13 @@ function all() {
 const GROUPS = [["common", "Most common", ["oil-change", "battery", "front-brakes"]], ["maint", "Maintenance", ["oil-change", "engine-air-filter", "cabin-air-filter", "spark-plugs", "serpentine-belt"]], ["brakes", "Brakes", ["front-brakes", "rear-brakes"]], ["elec", "Electrical & starting", ["battery", "alternator", "starter", "headlight-bulb"]]];
 const splitTop = s => String(s).split(/,\s*(?![^()]*\))/).map(x => x.trim()).filter(Boolean);
 function vehicle(v) {
-  const row = j => `<a class="row" href="${jUrl(v, j)}"><b>${esc(j.name)}</b><span class="meta">${esc(j.diff)} · ${esc(j.time)}</span></a>`;
+  const row = j => `<a class="rl" href="${jUrl(v, j)}"><b>${esc(j.name)}</b><span class="meta">${esc(j.diff)} · ${esc(j.time)}</span></a>`;
   const panel = ([g, label, ids]) => `<div class="rp" data-g="${g}"><h3>${esc(label)}</h3><div class="rows">${ids.map(id => J.find(j => j.id == id)).filter(Boolean).map(row).join("")}</div>${g == "common" ? `<button type="button" class="seeall" data-t="all">See all ${J.length} repairs &rarr;</button>` : ""}</div>`;
-  const specs = [...splitTop(v.eng), `${/lug bolts/.test(v.lugNote || "") ? "Lug bolts" : "Lug nuts"} ${v.lug}`, `Lug torque ${v.lugT} lb-ft`];
+  const engs = splitTop(v.eng), wheel = [`${v.lug} lug ${/lug bolts/.test(v.lugNote || "") ? "bolts" : "nuts"}`, `${v.lugT} lb-ft torque`];
   const body = `<main><div class="w"><div class="crumb"><a href="/">Home</a> / ${esc(vName(v))}</div>
-<h1 style="font-size:clamp(32px,5vw,48px)">${yrs(v)} ${esc(vName(v))} repair jobs</h1>
-<ul class="specs" aria-label="Vehicle details">${specs.map(s => `<li>${esc(s)}</li>`).join("")}</ul>
-<div class="gsave" id="gsave" hidden data-vid="${v.id}" data-name="${esc(vName(v))}"><div class="gsrow"><button type="button" class="btn r" id="gsbtn">Save to My Garage</button><span id="gsmsg" class="sub" aria-live="polite"></span></div>
+<h1 style="font-size:clamp(32px,5vw,48px)">${nb(yrs(v) + " " + vName(v))} repair jobs</h1>
+<dl class="specs" aria-label="Vehicle details"><div><dt>${engs.length > 1 ? "Engines" : "Engine"}</dt><dd>${engs.map(e => `<span>${esc(e)}</span>`).join("")}</dd></div><div><dt>Wheels</dt><dd>${wheel.map(x => `<span>${esc(x)}</span>`).join("")}</dd></div></dl>
+<div class="gsave" id="gsave" hidden data-vid="${v.id}" data-name="${esc(vName(v))}"><div class="gsrow"><button type="button" class="btn sv" id="gsbtn">Save to My Garage</button><span id="gsmsg" class="sub" aria-live="polite"></span></div>
 <form id="gsform" class="gform" hidden><label>Year<select name="year" required><option value="">Choose year</option>${Array.from({ length: v.y[1] - v.y[0] + 1 }, (_, i) => v.y[1] - i).map(y => `<option>${y}</option>`).join("")}</select></label>
 <label><span>Engine <span class="opt">(optional)</span></span><select name="eng"><option value="">Not sure</option>${engines(v).map(e => `<option>${esc(e)}</option>`).join("")}</select></label>
 <label class="wide"><span>Nickname <span class="opt">(optional)</span></span><input name="nick" maxlength="30" placeholder="Truck, Daily driver..." autocomplete="off"></label>
@@ -158,7 +161,7 @@ function job(v, j) {
   const body = `<main><div class="w"><div class="crumb"><a href="/">Home</a> / <a href="${vUrl(v)}">${esc(vName(v))}</a> / ${esc(j.name)}</div>
 <div class="job" data-key="${v.id}-${j.id}" data-title="${esc(yrs(v) + " " + vName(v) + ": " + j.name)}"><div>
 ${chk.length ? `<div class="draft part"><b>Partly checked.</b> Items marked "checked" match the sources listed at the bottom of this page. Items marked "to confirm" still need checking.</div>` : `<div class="draft"><b>Draft guide.</b> Not yet checked against the service manual. Items marked "to confirm" need checking before you rely on them.</div>`}
-<h1>${esc(title)}</h1>
+<h1>${nb(title)}</h1>
 <div class="facts"><div class="fact"><b>${j.diff}</b><span>Difficulty</span></div><div class="fact"><b>${esc(j.time)}</b><span>Time</span></div><div class="fact"><b>${esc(v.lug)}</b><span>Lug nut socket ${chk.includes("lug") ? "(checked)" : "(typical, confirm)"}</span></div><div class="fact"><b>${v.lugT} lb-ft</b><span>Lug nut torque ${chk.includes("lugT") ? "(checked)" : "(typical, confirm)"}</span></div></div>
 ${ENG.has(j.id) ? `<div class="eng"><label for="en">Your engine<select id="en" data-v="${v.id}"><option value="">Choose engine</option>${engines(v).map(e => `<option>${esc(e)}</option>`).join("")}</select></label><span class="sub">Parts for this job depend on the engine. Shop links will include it.</span></div>` : ""}
 <h2>Parts to buy</h2><p class="sub">Tick each part you need to buy. Shop links search for your vehicle. Check the store's fit check for your exact trim before buying.</p><ul class="items">${parts.map((p, i) => li("p" + i, p[0], "", p[1], 0, q(p[0].includes("/") ? p[0].split(",")[0] : p[0]))).join("")}</ul>

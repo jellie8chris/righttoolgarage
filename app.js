@@ -254,7 +254,7 @@ ${reset ? "" : `<label class="wide">Password${su ? ' <span class="opt">(8+ chara
     const show = () => {
       const g = get(), mine = g.cars.filter(c => c.vid == vid);
       if (mine.length) { btn.textContent = "Save another"; btn.className = "btn"; msg.innerHTML = `✓ In My Garage as <b>${esc(label(mine[0], name))}</b>. <a href="/garage/">Edit</a> · <a href="/garage/#add">Add another vehicle</a>`; }
-      else { btn.textContent = "Save to My Garage"; btn.className = "btn r"; msg.textContent = ""; }
+      else { btn.textContent = "Save to My Garage"; btn.className = "btn sv"; msg.textContent = ""; }
       const others = g.cars.filter(c => c.vid != vid), o = others.length ? chips({ ...g, cars: others }) : "";
       oth.innerHTML = o ? `<span class="gl">Switch to</span>${o}` : ""; oth.hidden = !o;
     };

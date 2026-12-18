@@ -123,10 +123,7 @@ footer a{color:#c9ced4}
 .more{color:var(--mut);margin-top:20px}
 .more a{color:var(--red);font-weight:600}
 @media(max-width:520px){.pick{grid-template-columns:1fr}}
-@media(min-width:821px){.grid.pop{grid-template-columns:repeat(3,minmax(0,1fr))}}
 /* vehicle page repair list (2026-12-18) */
-.specs{list-style:none;padding:0;margin:12px 0 28px;display:flex;flex-wrap:wrap;gap:8px}
-.specs li{font-size:14px;font-weight:600;padding:4px 10px;border-radius:99px;background:var(--steel);border:1px solid var(--line)}
 .repairs h2{margin:0 0 12px}
 .repairs .cnt{color:var(--mut);font-weight:600}
 .tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:16px;scrollbar-width:thin}
@@ -136,10 +133,10 @@ footer a{color:#c9ced4}
 .rp{margin-bottom:22px}
 .rp h3{font-size:20px;margin:0 0 10px}
 .rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.row{display:flex;flex-direction:column;gap:2px;padding:12px 16px;border:1px solid var(--line);border-radius:10px;text-decoration:none;color:var(--ink);background:var(--bg)}
-.row:hover{border-color:var(--red)}
-.row b{font-family:"Barlow Condensed",system-ui,sans-serif;font-size:21px;font-weight:700;line-height:1.2}
-.row .meta{font-size:14.5px;font-weight:500;color:var(--ink);opacity:.82}
+.rl{display:flex;flex-direction:column;gap:2px;padding:12px 16px;border:1px solid var(--line);border-radius:10px;text-decoration:none;color:var(--ink);background:var(--bg)}
+.rl:hover{border-color:var(--red)}
+.rl b{font-family:"Barlow Condensed",system-ui,sans-serif;font-size:21px;font-weight:700;line-height:1.2}
+.rl .meta{font-size:14.5px;font-weight:500;color:var(--ink);opacity:.82}
 .seeall{margin-top:12px;background:none;border:0;padding:6px 0;color:var(--red);font:inherit;font-weight:600;cursor:pointer;text-decoration:underline}
 .repairs[data-a] .rp{display:none}
 .repairs[data-a=common] .rp[data-g=common],.repairs[data-a=maint] .rp[data-g=maint],.repairs[data-a=brakes] .rp[data-g=brakes],.repairs[data-a=elec] .rp[data-g=elec],.repairs[data-a=all] .rp:not([data-g=common]){display:block}
@@ -205,3 +202,50 @@ footer a{color:#c9ced4}
 .aok,.aerr.aok{color:light-dark(#18703a,#5fd08a);font-weight:600}
 p.aok{margin:0 0 12px}
 #cpw .gform{max-width:480px}
+/* design polish (2026-12-18): spacing, type and hierarchy */
+h1,h2,h3{text-wrap:balance}
+p,li,dd{text-wrap:pretty}
+main{padding:40px 0 72px}
+.crumb{margin-bottom:12px}
+/* hero */
+.hero{padding:36px 0 40px}
+.hero h1{letter-spacing:-.2px;margin:0 0 10px}
+.hero p{font-size:17.5px;line-height:1.5;max-width:30em;margin:0 0 20px}
+.pick{padding:18px;gap:12px 14px}
+.pick label{font-size:14px;gap:6px}
+/* section headers */
+.hrow{align-items:baseline;margin:0 0 16px}
+.hrow h2{margin:0}
+.hrow a{font-size:15px;text-decoration:none}
+.hrow a:hover{text-decoration:underline}
+.more{margin-top:24px;font-size:15px}
+/* repair links: name first, time under it, arrow on the right (home and vehicle pages) */
+.rows{gap:12px}
+.rows.pop{grid-template-columns:repeat(3,minmax(0,1fr))}
+.rl{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:12px;row-gap:3px;align-items:center;padding:14px 16px 14px 18px;min-height:68px;border:1px solid var(--line);border-radius:10px}
+.rl b{grid-column:1;font-size:21px;line-height:1.15}
+.rl .meta{grid-column:1;font-size:14.5px;color:var(--mut);opacity:1}
+.rl::after{content:"";grid-column:2;grid-row:1/3;width:9px;height:9px;margin-right:4px;border-top:2px solid var(--mut);border-right:2px solid var(--mut);transform:rotate(45deg)}
+.rl:hover{border-color:var(--red);background:var(--steel)}
+.rl:hover::after{border-color:var(--red)}
+@media(prefers-reduced-motion:no-preference){.rl{transition:border-color .15s,background-color .15s}.rl::after{transition:transform .15s,border-color .15s}.rl:hover::after{transform:translateX(3px) rotate(45deg)}}
+@media(max-width:900px){.rows.pop{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.rows.pop{grid-template-columns:minmax(0,1fr)}}
+/* vehicle page */
+.vh1{font-size:clamp(32px,5vw,48px)}
+.specs{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 18px;width:fit-content;max-width:100%;margin:16px 0 22px;padding:12px 16px;border-radius:10px;background:var(--steel)}
+.specs>div{display:contents}
+.specs dt{font-size:12px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--mut);padding-top:3px}
+.specs dd{margin:0;display:flex;flex-wrap:wrap;gap:2px 0;font-weight:600;font-size:15px}
+.specs dd span:not(:last-child)::after{content:",";margin-right:.3em}
+.gsave{margin:0 0 36px}
+.btn.sv::before{content:"☆";margin-right:6px;font-size:17px;line-height:1}
+.btn.sv:hover{border-color:var(--red)}
+.repairs h2{margin:0 0 14px}
+.tabs{margin-bottom:18px}
+.rp{margin-bottom:24px}
+.seeall{margin-top:14px;text-decoration:none}
+.seeall:hover{text-decoration:underline}
+@media(max-width:520px){.specs{grid-template-columns:minmax(0,1fr);gap:2px;width:auto}.specs dd{margin-bottom:8px}.specs dd:last-child{margin-bottom:0}}
+.nw{white-space:nowrap}
+.seeall,.hrow a,.more a{color:var(--redd)}
