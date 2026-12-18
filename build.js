@@ -76,10 +76,19 @@ function all() {
   return page({ title: "All vehicles | RightToolGarage", desc: "Every vehicle on RightToolGarage with parts and tool lists for common DIY repairs.", url: "/all/", body });
 }
 
+const GROUPS = [["common", "Most common", ["oil-change", "battery", "front-brakes"]], ["maint", "Maintenance", ["oil-change", "engine-air-filter", "cabin-air-filter", "spark-plugs", "serpentine-belt"]], ["brakes", "Brakes", ["front-brakes", "rear-brakes"]], ["elec", "Electrical & starting", ["battery", "alternator", "starter", "headlight-bulb"]]];
+const splitTop = s => String(s).split(/,\s*(?![^()]*\))/).map(x => x.trim()).filter(Boolean);
 function vehicle(v) {
+  const row = j => `<a class="row" href="${jUrl(v, j)}"><b>${esc(j.name)}</b><span class="meta">${esc(j.diff)} · ${esc(j.time)}</span></a>`;
+  const panel = ([g, label, ids]) => `<div class="rp" data-g="${g}"><h3>${esc(label)}</h3><div class="rows">${ids.map(id => J.find(j => j.id == id)).filter(Boolean).map(row).join("")}</div>${g == "common" ? `<button type="button" class="seeall" data-t="all">See all ${J.length} repairs &rarr;</button>` : ""}</div>`;
+  const specs = [...splitTop(v.eng), `${/lug bolts/.test(v.lugNote || "") ? "Lug bolts" : "Lug nuts"} ${v.lug}`, `Lug torque ${v.lugT} lb-ft`];
   const body = `<main><div class="w"><div class="crumb"><a href="/">Home</a> / ${esc(vName(v))}</div>
-<h1 style="font-size:clamp(32px,5vw,48px)">${yrs(v)} ${esc(vName(v))} repair jobs</h1><p class="sub">Engines: ${esc(v.eng)}. Lug nuts ${esc(v.lug)}, ${v.lugT} lb-ft.</p>
-<div class="grid">${J.map(j => card(jUrl(v, j), j.diff, j.name, j.time)).join("")}</div></div></main>`;
+<h1 style="font-size:clamp(32px,5vw,48px)">${yrs(v)} ${esc(vName(v))} repair jobs</h1>
+<ul class="specs" aria-label="Vehicle details">${specs.map(s => `<li>${esc(s)}</li>`).join("")}</ul>
+<section class="repairs" aria-labelledby="ch"><h2 id="ch">Choose a repair <span class="cnt">(${J.length})</span></h2>
+<div class="tabs" role="tablist" hidden>${GROUPS.map(([g, label]) => `<button type="button" role="tab" data-t="${g}">${esc(label)}</button>`).join("")}<button type="button" role="tab" data-t="all">All ${J.length}</button></div>
+${GROUPS.map(panel).join("\n")}
+</section></div></main>`;
   return page({ title: `${yrs(v)} ${vName(v)} DIY repairs: parts and tools | RightToolGarage`, desc: `Parts lists and tool sizes for common DIY repairs on the ${yrs(v)} ${vName(v)}: brakes, battery, oil change, spark plugs and filters.`, url: vUrl(v), body });
 }
 

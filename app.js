@@ -91,3 +91,17 @@ if (job) {
   const pr = $("#pr"); if (pr) pr.onclick = () => window.print();
 }
 }
+
+// Vehicle page: repair tabs
+{
+  const r = document.querySelector(".repairs"), tabs = r && r.querySelector(".tabs");
+  if (tabs) {
+    tabs.hidden = false;
+    const set = t => {
+      r.dataset.a = t;
+      tabs.querySelectorAll("[role=tab]").forEach(b => b.setAttribute("aria-selected", b.dataset.t == t));
+    };
+    r.addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (b) set(b.dataset.t); });
+    set("common");
+  }
+}

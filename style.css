@@ -124,3 +124,25 @@ footer a{color:#c9ced4}
 .more a{color:var(--red);font-weight:600}
 @media(max-width:520px){.pick{grid-template-columns:1fr}}
 @media(min-width:821px){.grid.pop{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* vehicle page repair list (2026-12-18) */
+.specs{list-style:none;padding:0;margin:12px 0 28px;display:flex;flex-wrap:wrap;gap:8px}
+.specs li{font-size:14px;font-weight:600;padding:4px 10px;border-radius:99px;background:var(--steel);border:1px solid var(--line)}
+.repairs h2{margin:0 0 12px}
+.repairs .cnt{color:var(--mut);font-weight:600}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:16px;scrollbar-width:thin}
+.tabs button{flex:none;min-height:40px;padding:0 14px;border-radius:99px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font-weight:600;font-size:15px;cursor:pointer}
+.tabs button:hover{border-color:var(--red)}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.rp{margin-bottom:22px}
+.rp h3{font-size:20px;margin:0 0 10px}
+.rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.row{display:flex;flex-direction:column;gap:2px;padding:12px 16px;border:1px solid var(--line);border-radius:10px;text-decoration:none;color:var(--ink);background:var(--bg)}
+.row:hover{border-color:var(--red)}
+.row b{font-family:"Barlow Condensed",system-ui,sans-serif;font-size:21px;font-weight:700;line-height:1.2}
+.row .meta{font-size:14.5px;font-weight:500;color:var(--ink);opacity:.82}
+.seeall{margin-top:12px;background:none;border:0;padding:6px 0;color:var(--red);font:inherit;font-weight:600;cursor:pointer;text-decoration:underline}
+.repairs[data-a] .rp{display:none}
+.repairs[data-a=common] .rp[data-g=common],.repairs[data-a=maint] .rp[data-g=maint],.repairs[data-a=brakes] .rp[data-g=brakes],.repairs[data-a=elec] .rp[data-g=elec],.repairs[data-a=all] .rp:not([data-g=common]){display:block}
+.repairs[data-a]:not([data-a=all]) .rp h3{display:none}
+@media(max-width:640px){.rows{grid-template-columns:minmax(0,1fr)}}
+@media print{.tabs,.seeall{display:none!important}}
