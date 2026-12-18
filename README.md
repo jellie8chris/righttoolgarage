@@ -9,3 +9,4 @@ Source for https://righttoolgarage.com
 Netlify builds and deploys automatically on every push to `main`.
 
 To update the site, edit the files and push to main.
+Hosted on Netlify.
