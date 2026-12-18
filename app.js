@@ -24,6 +24,7 @@ if (vd) {
     const v = V.find(x => x.id == md.value), es = v ? v.e : [];
     en.innerHTML = `<option value="">Choose engine</option>` + es.map(e => `<option>${esc(e)}</option>`).join("");
     en.disabled = !es.length; go.disabled = !md.value;
+    const h = $("#hint"); if (h) h.textContent = md.value ? "" : !y.value ? "Choose year, make and model to continue." : !mk.value ? "Now choose the make." : "Now choose the model.";
   };
   y.onchange = fillMake; mk.onchange = fillModel; md.onchange = fillEng;
   $("#pk").onsubmit = e => { e.preventDefault(); if (!md.value) return; if (en.value) save("rtg-eng-" + md.value, en.value); location.href = "/" + md.value + "/" };

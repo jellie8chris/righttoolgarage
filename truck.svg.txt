@@ -6,6 +6,5 @@
 <circle cx="110" cy="218" r="34" fill="#16181b"/><circle cx="110" cy="218" r="15" fill="#c9ced4"/>
 <circle cx="320" cy="214" r="34" fill="#16181b"/><circle cx="320" cy="214" r="15" fill="#c9ced4"/>
 <g fill="#ffc629"><rect x="300" y="250" width="40" height="6"/><path d="M308 250 L316 226 L324 226 L332 250 Z"/></g>
-<g transform="translate(70 40) rotate(-25)"><rect x="0" y="0" width="120" height="16" rx="8" fill="#ffc629"/><circle cx="128" cy="8" r="18" fill="#ffc629"/><circle cx="128" cy="8" r="8" fill="#c8102e"/></g>
-<text x="118" y="290" fill="#fff" font-family="Barlow Condensed" font-size="16" opacity=".9">21mm · 13mm · torque 150 lb-ft</text>
+<g transform="translate(80 75) rotate(-25)"><rect x="0" y="0" width="120" height="16" rx="8" fill="#ffc629"/><circle cx="128" cy="8" r="18" fill="#ffc629"/><circle cx="128" cy="8" r="8" fill="#c8102e"/></g>
 </svg>

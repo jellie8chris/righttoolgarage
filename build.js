@@ -39,7 +39,7 @@ ${extraHead}
 </head>
 <body>
 <nav><div class="w"><a href="/" class="logo"><b>Right<span>Tool</span>Garage</b></a><div class="srch"><label for="q" class="vh">Search vehicles and repairs</label><input id="q" type="search" placeholder="Search: civic oil change" autocomplete="off"><div id="qr" role="listbox"></div></div><div class="links"><a href="/all/">Vehicles</a><a href="/repairs/">Repairs</a></div></div></nav>
-<div class="note"><div class="w"><b>Beta.</b> Guides are drafts until checked. Confirm sizes with your service manual.</div></div>
+<div class="note"><div class="w">Beta: guides are still being checked. Confirm sizes with your service manual.</div></div>
 ${body}
 <footer><div class="w"><div><b>Right<span>Tool</span>Garage</b><p>Parts and tool checklists for DIY car repairs.</p></div><div class="fl"><a href="/all/">All vehicles</a><a href="/repairs/">All repairs</a><a href="/about/">About and disclaimer</a></div></div></footer>
 <script src="/app.js" defer></script>
@@ -53,20 +53,19 @@ const card = (href, small, h, tag) => `<a class="card" href="${href}"><small>${e
 function home() {
   const years = [...new Set(V.flatMap(v => { const a = []; for (let i = v.y[0]; i <= v.y[1]; i++) a.push(i); return a; }))].sort((a, b) => b - a);
   const pickData = V.map(v => ({ id: v.id, make: v.make, model: v.model, y: v.y, e: engines(v) }));
-  const pop = [["ford-f150-2015", "front-brakes"], ["honda-civic-2016", "oil-change"], ["toyota-camry-2012", "battery"], ["jeep-wrangler-2007", "spark-plugs"]];
+  const pop = ["front-brakes", "oil-change", "battery", "spark-plugs", "serpentine-belt", "rear-brakes"].map(id => J.find(j => j.id == id)).filter(Boolean);
   const body = `<section class="hero"><div class="w"><div>
 <h1>Know what you need before you start the repair</h1>
-<p>Choose your car and repair to get a parts list, required tools and step-by-step guidance.</p>
-<form class="pick" id="pk"><h2 class="ph">Start with your vehicle</h2><label>Year<select id="y"><option value="">Choose year</option>${years.map(y => `<option>${y}</option>`).join("")}</select></label>
+<p>Pick your car and a repair to get the parts list, the tools and socket sizes, and short steps.</p>
+<form class="pick" id="pk"><label>Year<select id="y"><option value="">Choose year</option>${years.map(y => `<option>${y}</option>`).join("")}</select></label>
 <label>Make<select id="mk" disabled><option value="">Choose make</option></select></label>
 <label>Model<select id="md" disabled><option value="">Choose model</option></select></label>
-<label>Engine <span class="opt">(optional, helps match parts)</span><select id="en" disabled><option value="">Choose engine</option></select></label>
-<button class="go" id="gobtn" disabled>Show repairs for my car</button></form></div>${truck}</div></section>
-<section class="alt"><div class="w"><h2>Or start with a repair</h2><div class="chips">${J.map(j => `<a href="${rUrl(j)}">${esc(j.name)}</a>`).join("")}</div></div></section>
-<main><div class="w"><h2>Popular guides</h2><div class="grid">
-${pop.map(([vi, ji]) => { const v = V.find(x => x.id == vi), j = J.find(x => x.id == ji); return card(jUrl(v, j), `${yrs(v)} ${vName(v)}`, j.name, `${j.diff} · ${j.time}`); }).join("")}
-</div>
-<h2>Browse by vehicle</h2><div class="grid">${[...V].sort((a, b) => vName(a).localeCompare(vName(b))).map(v => card(vUrl(v), yrs(v), vName(v))).join("")}</div>
+<label><span>Engine <span class="opt">(optional)</span></span><select id="en" disabled><option value="">Choose engine</option></select></label>
+<button class="go" id="gobtn" disabled>Show repairs for my car</button>
+<p class="hint" id="hint" aria-live="polite">Choose year, make and model to continue.</p></form></div>${truck}</div></section>
+<main><div class="w"><div class="hrow"><h2>Popular repairs</h2><a href="/repairs/">All repairs &rarr;</a></div><div class="grid pop">
+${pop.map(j => card(rUrl(j), `${j.diff} · ${j.time}`, j.name)).join("")}
+</div><p class="more">Looking for a specific vehicle? <a href="/all/">Browse all ${V.length} vehicles</a> or use the search at the top.</p>
 </div></main>
 <script type="application/json" id="vdata">${JSON.stringify(pickData).replace(/</g, "\\u003c")}</script>`;
   return page({ title: "RightToolGarage: parts and tools for your car repair", desc: "Choose your car and repair to get a parts list, the tools and socket sizes you need, and step-by-step guidance.", url: "/", body });
