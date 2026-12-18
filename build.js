@@ -16,7 +16,7 @@ const amz = q => "https://www.amazon.com/s?k=" + encodeURIComponent(q);
 const vUrl = v => `/${v.id}/`;
 const jUrl = (v, j) => `/${v.id}/${j.id}/`;
 const rUrl = j => `/repairs/${j.id}/`;
-const engines = v => v.eng.split(/,\s*/);
+const engines = v => v.eng.split(/,\s*(?![^()]*\))/).map(s => s.trim()).filter(Boolean);
 const ENG = new Set(["oil-change", "spark-plugs", "alternator", "starter", "serpentine-belt", "engine-air-filter"]);
 
 function page({ title, desc, url, body, extraHead = "" }) {
@@ -38,7 +38,7 @@ function page({ title, desc, url, body, extraHead = "" }) {
 ${extraHead}
 </head>
 <body>
-<nav><div class="w"><a href="/" class="logo"><b>Right<span>Tool</span>Garage</b></a><div class="srch"><label for="q" class="vh">Search vehicles and repairs</label><input id="q" type="search" placeholder="Search: civic oil change" autocomplete="off"><div id="qr" role="listbox"></div></div><div class="links"><a href="/all/">Vehicles</a><a href="/repairs/">Repairs</a></div></div></nav>
+<nav><div class="w"><a href="/" class="logo"><b>Right<span>Tool</span>Garage</b></a><div class="srch"><label for="q" class="vh">Search vehicles and repairs</label><input id="q" type="search" placeholder="Search: civic oil change" autocomplete="off"><div id="qr" role="listbox"></div></div><div class="links"><a href="/all/">Vehicles</a><a href="/repairs/">Repairs</a><a href="/garage/" class="glink">My Garage<span id="gc" class="gc" hidden></span></a></div></div></nav>
 <div class="note"><div class="w">Beta: guides are still being checked. Confirm sizes with your service manual.</div></div>
 ${body}
 <footer><div class="w"><div><b>Right<span>Tool</span>Garage</b><p>Parts and tool checklists for DIY car repairs.</p></div><div class="fl"><a href="/all/">All vehicles</a><a href="/repairs/">All repairs</a><a href="/about/">About and disclaimer</a></div></div></footer>
@@ -57,6 +57,7 @@ function home() {
   const body = `<section class="hero"><div class="w"><div>
 <h1>Know what you need before you start the repair</h1>
 <p>Pick your car and a repair to get the parts list, the tools and socket sizes, and short steps.</p>
+<div id="mygar" class="mygar" hidden></div>
 <form class="pick" id="pk"><label>Year<select id="y"><option value="">Choose year</option>${years.map(y => `<option>${y}</option>`).join("")}</select></label>
 <label>Make<select id="mk" disabled><option value="">Choose make</option></select></label>
 <label>Model<select id="md" disabled><option value="">Choose model</option></select></label>
@@ -69,6 +70,16 @@ ${pop.map(j => card(rUrl(j), `${j.diff} · ${j.time}`, j.name)).join("")}
 </div></main>
 <script type="application/json" id="vdata">${JSON.stringify(pickData).replace(/</g, "\\u003c")}</script>`;
   return page({ title: "RightToolGarage: parts and tools for your car repair", desc: "Choose your car and repair to get a parts list, the tools and socket sizes you need, and step-by-step guidance.", url: "/", body });
+}
+
+function garage() {
+  const pickData = V.map(v => ({ id: v.id, make: v.make, model: v.model, y: v.y, e: engines(v) }));
+  const body = `<main><div class="w" style="max-width:900px"><div class="crumb"><a href="/">Home</a> / My Garage</div><h1 style="font-size:clamp(34px,5vw,48px)">My Garage</h1>
+<p class="sub">Save your vehicles to jump straight to their repairs. Your default vehicle shows first.</p>
+<div id="garage"><noscript><p>My Garage needs JavaScript turned on.</p></noscript></div>
+<p class="sub gnote">Saved on this device only. Sign-in to keep your garage on all your devices is coming soon.</p></div></main>
+<script type="application/json" id="vdata">${JSON.stringify(pickData).replace(/</g, "\\u003c")}</script>`;
+  return page({ title: "My Garage | RightToolGarage", desc: "Your saved vehicles on RightToolGarage.", url: "/garage/", body, extraHead: '<meta name="robots" content="noindex">' });
 }
 
 function all() {
@@ -85,6 +96,12 @@ function vehicle(v) {
   const body = `<main><div class="w"><div class="crumb"><a href="/">Home</a> / ${esc(vName(v))}</div>
 <h1 style="font-size:clamp(32px,5vw,48px)">${yrs(v)} ${esc(vName(v))} repair jobs</h1>
 <ul class="specs" aria-label="Vehicle details">${specs.map(s => `<li>${esc(s)}</li>`).join("")}</ul>
+<div class="gsave" id="gsave" hidden data-vid="${v.id}" data-name="${esc(vName(v))}"><div class="gsrow"><button type="button" class="btn r" id="gsbtn">Save to My Garage</button><span id="gsmsg" class="sub" aria-live="polite"></span></div>
+<form id="gsform" class="gform" hidden><label>Year<select name="year" required><option value="">Choose year</option>${Array.from({ length: v.y[1] - v.y[0] + 1 }, (_, i) => v.y[1] - i).map(y => `<option>${y}</option>`).join("")}</select></label>
+<label><span>Engine <span class="opt">(optional)</span></span><select name="eng"><option value="">Not sure</option>${engines(v).map(e => `<option>${esc(e)}</option>`).join("")}</select></label>
+<label class="wide"><span>Nickname <span class="opt">(optional)</span></span><input name="nick" maxlength="30" placeholder="Truck, Daily driver..." autocomplete="off"></label>
+<div class="wide gbtns"><button class="btn r" type="submit">Save</button><button class="btn" type="button" id="gscancel">Cancel</button></div></form>
+<div id="gother" class="gother" hidden></div></div>
 <section class="repairs" aria-labelledby="ch"><h2 id="ch">Choose a repair <span class="cnt">(${J.length})</span></h2>
 <div class="tabs" role="tablist" hidden>${GROUPS.map(([g, label]) => `<button type="button" role="tab" data-t="${g}">${esc(label)}</button>`).join("")}<button type="button" role="tab" data-t="all">All ${J.length}</button></div>
 ${GROUPS.map(panel).join("\n")}
@@ -183,6 +200,7 @@ w("all/index.html", all());
 w("repairs/index.html", repairsIndex()); urls.push("/repairs/");
 for (const j of J) { w(`repairs/${j.id}/index.html`, repair(j)); urls.push(rUrl(j)); }
 w("about/index.html", about()); urls.push("/about/");
+w("garage/index.html", garage());
 for (const v of V) {
   w(v.id + "/index.html", vehicle(v)); urls.push(vUrl(v));
   for (const j of J) { w(`${v.id}/${j.id}/index.html`, job(v, j)); urls.push(jUrl(v, j)); }
