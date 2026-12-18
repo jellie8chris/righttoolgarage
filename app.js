@@ -106,15 +106,87 @@ if (job) {
   }
 }
 
-// My Garage (saved on this device; shape kept simple so accounts can sync it later)
+// My Garage: saved on the device, synced to a Supabase account when signed in
 {
   const $ = s => document.querySelector(s);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const save = (k, x) => { try { localStorage.setItem(k, JSON.stringify(x)) } catch (e) {} };
   const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch (e) { return d } };
+
+  // --- account (Supabase), loaded only when needed ---
+  const SB_URL = "https://lxcfkxnknbvavszyqidl.supabase.co", SB_KEY = "sb_publishable_GRwwfbCINLaro2R0p-XQnQ__CgnD4n3";
+  const SB_TOKEN = "sb-lxcfkxnknbvavszyqidl-auth-token";
+  let sbp = null;
+  const sb = () => sbp ??= new Promise((res, rej) => {
+    const make = () => res(window.supabase.createClient(SB_URL, SB_KEY));
+    if (window.supabase) return make();
+    const s = document.createElement("script"); s.src = "/vendor/supabase-2.120.1.js"; s.onload = make; s.onerror = () => { sbp = null; rej(new Error("Couldn't load sign-in. Check your connection.")); };
+    document.head.append(s);
+  });
+  const hasSession = () => { try { return !!localStorage.getItem(SB_TOKEN) } catch (e) { return false } };
+  const user = async () => { if (!hasSession()) return null; try { const c = await sb(); const { data } = await c.auth.getSession(); return data.session ? data.session.user : null; } catch (e) { return null } };
+
   const GK = "rtg-garage";
   const get = () => { const g = load(GK, null); return g && Array.isArray(g.cars) ? g : { v: 1, cars: [], def: null }; };
-  const put = g => { if (!g.cars.some(c => c.id == g.def)) g.def = g.cars[0] ? g.cars[0].id : null; save(GK, g); badge(); };
+  const fixDef = g => { if (!g.cars.some(c => c.id == g.def)) g.def = g.cars[0] ? g.cars[0].id : null; return g; };
+  const announce = () => document.dispatchEvent(new Event("rtg-garage"));
+  let pushT = null;
+  const put = g => { save(GK, fixDef(g)); announce(); if (hasSession()) { clearTimeout(pushT); pushT = setTimeout(() => push(get()).catch(() => {}), 300); } };
+  const toRows = (g, uid) => g.cars.map(c => ({ user_id: uid, id: c.id, vid: c.vid, name: c.name || null, year: c.year || null, eng: c.eng || null, nick: c.nick || null, is_default: c.id == g.def }));
+  const fromRows = rows => fixDef({ v: 1, cars: rows.map(r => ({ id: r.id, vid: r.vid, name: r.name || "", year: r.year || null, eng: r.eng || "", nick: r.nick || "", at: r.created_at })), def: (rows.find(r => r.is_default) || {}).id || null });
+  async function push(g) {
+    const u = await user(); if (!u) return; const c = await sb();
+    const rows = toRows(g, u.id);
+    if (rows.length) { const { error } = await c.from("garage_cars").upsert(rows, { onConflict: "user_id,id" }); if (error) throw error; }
+    const ids = g.cars.map(x => x.id).filter(x => /^[a-z0-9]+$/i.test(x));
+    const q = c.from("garage_cars").delete().eq("user_id", u.id);
+    const { error } = ids.length ? await q.not("id", "in", `(${ids.join(",")})`) : await q;
+    if (error) throw error;
+  }
+  async function pull() {
+    const u = await user(); if (!u) return null; const c = await sb();
+    const { data, error } = await c.from("garage_cars").select("*").order("created_at");
+    if (error) throw error; return data;
+  }
+  async function mergeAfterLogin() {
+    const rows = await pull(); if (!rows) return;
+    const srv = fromRows(rows), loc = get(), ids = new Set(srv.cars.map(c => c.id));
+    const g = { v: 1, cars: [...srv.cars, ...loc.cars.filter(c => !ids.has(c.id))], def: srv.def || loc.def };
+    save(GK, fixDef(g)); announce(); await push(get());
+  }
+  // On load: if signed in, refresh the garage from the account
+  if (hasSession()) pull().then(rows => { if (rows) { save(GK, fromRows(rows)); announce(); } }).catch(() => {});
+
+  // Sign-up / sign-in form, used on the account page and when saving a vehicle
+  const authForm = (el, onDone, mode = "signup") => {
+    const draw = () => {
+      el.innerHTML = `<div class="atabs" role="tablist"><button type="button" role="tab" data-m="signup" aria-selected="${mode == "signup"}">Create account</button><button type="button" role="tab" data-m="signin" aria-selected="${mode == "signin"}">Sign in</button></div>
+<form class="gform aform"><label class="wide">Email<input type="email" name="email" required autocomplete="email"></label>
+<label class="wide">Password${mode == "signup" ? ' <span class="opt">(8+ characters)</span>' : ""}<input type="password" name="pw" required minlength="${mode == "signup" ? 8 : 1}" autocomplete="${mode == "signup" ? "new-password" : "current-password"}"></label>
+<div class="wide gbtns"><button class="btn r" type="submit">${mode == "signup" ? "Create account" : "Sign in"}</button></div><p class="wide aerr" aria-live="polite"></p></form>`;
+      el.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { mode = b.dataset.m; draw(); });
+      const f = el.querySelector("form"), err = el.querySelector(".aerr"), btn = f.querySelector("button[type=submit]");
+      f.onsubmit = async e => {
+        e.preventDefault(); err.textContent = ""; btn.disabled = true;
+        const email = f.elements.email.value.trim(), password = f.elements.pw.value;
+        try {
+          const c = await sb();
+          const { data, error } = mode == "signup" ? await c.auth.signUp({ email, password }) : await c.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+          if (!data.session) { err.textContent = "Check your email to confirm your account, then sign in."; btn.disabled = false; return; }
+          await mergeAfterLogin().catch(() => {});
+          onDone(data.session.user);
+        } catch (x) {
+          const m = String(x && x.message || x);
+          err.textContent = /Invalid login/i.test(m) ? "That email and password don't match." : /already registered/i.test(m) ? "That email already has an account. Try Sign in." : m;
+          btn.disabled = false;
+        }
+      };
+    };
+    draw();
+  };
+
+  // --- garage helpers ---
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const ordered = g => [...g.cars].sort((a, b) => (b.id == g.def) - (a.id == g.def));
   const badge = () => { const c = $("#gc"), n = get().cars.length; if (c) { c.textContent = n; c.hidden = !n; } };
@@ -122,19 +194,22 @@ if (job) {
   const vname = (car, name) => { const v = VD.find(x => x.id == car.vid); return `${car.year || ""} ${name || car.name || (v ? v.make + " " + v.model : car.vid)}`.trim(); };
   const label = (car, name) => car.nick ? `${car.nick} · ${vname(car, name)}` : vname(car, name);
   const go = car => { if (car.eng) save("rtg-eng-" + car.vid, car.eng); location.href = "/" + car.vid + "/" + (car.year ? "?y=" + car.year : ""); };
-  const chips = (g, skip) => ordered(g).filter(c => c.id != skip).map(c => `<button type="button" class="gchip" data-go="${esc(c.id)}">${c.id == g.def ? "★ " : ""}${esc(label(c))}</button>`).join("");
+  const chips = g => ordered(g).map(c => `<button type="button" class="gchip" data-go="${esc(c.id)}">${c.id == g.def ? "★ " : ""}${esc(label(c))}</button>`).join("");
   const onGo = el => el.addEventListener("click", e => { const b = e.target.closest("[data-go]"); if (!b) return; const c = get().cars.find(x => x.id == b.dataset.go); if (c) go(c); });
-  badge();
+  document.addEventListener("rtg-garage", badge); badge();
 
   // Home: quick switch
   const mg = $("#mygar");
-  if (mg) { const g = get(); if (g.cars.length) { mg.innerHTML = `<span class="gl">My Garage</span>${chips(g)}<a href="/garage/">Manage</a>`; mg.hidden = false; onGo(mg); } }
+  if (mg) {
+    const draw = () => { const g = get(); mg.innerHTML = g.cars.length ? `<span class="gl">My Garage</span>${chips(g)}<a href="/garage/">Manage</a>` : ""; mg.hidden = !g.cars.length; };
+    onGo(mg); draw(); document.addEventListener("rtg-garage", draw);
+  }
 
   // Vehicle page: save
   const box = $("#gsave");
   if (box) {
     box.hidden = false;
-    const vid = box.dataset.vid, name = box.dataset.name, f = $("#gsform"), btn = $("#gsbtn"), msg = $("#gsmsg"), oth = $("#gother");
+    const vid = box.dataset.vid, name = box.dataset.name, f = $("#gsform"), btn = $("#gsbtn"), msg = $("#gsmsg"), oth = $("#gother"), ga = $("#gsauth");
     const qy = new URLSearchParams(location.search).get("y");
     const show = () => {
       const g = get(), mine = g.cars.filter(c => c.vid == vid);
@@ -143,21 +218,25 @@ if (job) {
       const others = g.cars.filter(c => c.vid != vid), o = others.length ? chips({ ...g, cars: others }) : "";
       oth.innerHTML = o ? `<span class="gl">Switch to</span>${o}` : ""; oth.hidden = !o;
     };
-    onGo(oth);
+    onGo(oth); document.addEventListener("rtg-garage", show);
+    let pending = null;
+    const finish = car => { const g = get(); g.cars.push(car); if (!g.def) g.def = car.id; put(g); if (car.eng) save("rtg-eng-" + vid, car.eng); pending = null; ga.hidden = true; f.reset(); f.hidden = true; btn.hidden = false; show(); };
     btn.onclick = () => {
-      f.hidden = false; btn.hidden = true;
+      f.hidden = false; btn.hidden = true; ga.hidden = true;
       if (qy && [...f.elements.year.options].some(o => o.value == qy)) f.elements.year.value = qy;
       const e = load("rtg-eng-" + vid, ""); if ([...f.elements.eng.options].some(o => o.value == e)) f.elements.eng.value = e;
       f.elements.year.focus();
     };
-    $("#gscancel").onclick = () => { f.hidden = true; btn.hidden = false; };
+    $("#gscancel").onclick = () => { f.hidden = true; ga.hidden = true; btn.hidden = false; pending = null; };
     f.onsubmit = e => {
       e.preventDefault();
-      const g = get(), car = { id: uid(), vid, name, year: +f.elements.year.value || null, eng: f.elements.eng.value || "", nick: f.elements.nick.value.trim().slice(0, 30), at: new Date().toISOString() };
-      g.cars.push(car); if (!g.def) g.def = car.id; put(g);
-      if (car.eng) save("rtg-eng-" + vid, car.eng);
-      f.reset(); f.hidden = true; btn.hidden = false; show();
+      const car = { id: uid(), vid, name, year: +f.elements.year.value || null, eng: f.elements.eng.value || "", nick: f.elements.nick.value.trim().slice(0, 30), at: new Date().toISOString() };
+      if (hasSession() || sessionStorage.getItem("rtg-local-ok")) return finish(car);
+      // Signed out: offer an account, keep the vehicle ready to save
+      pending = car; f.hidden = true; ga.hidden = false;
+      authForm(ga.querySelector(".authbox"), () => finish(pending));
     };
+    $("#gslocal").onclick = () => { try { sessionStorage.setItem("rtg-local-ok", "1") } catch (e) {} if (pending) finish(pending); };
     show();
   }
 
@@ -165,6 +244,11 @@ if (job) {
   const gp = $("#garage");
   if (gp) {
     const yearsOf = v => { const a = []; for (let y = v.y[1]; y >= v.y[0]; y--) a.push(y); return a; };
+    const syncNote = async () => {
+      const el = $("#gsync"); if (!el) return;
+      const u = await user();
+      el.innerHTML = u ? `Synced to your account (<b>${esc(u.email || "")}</b>). <a href="/account/">Account</a>` : `Saved on this device only. <a href="/account/?next=/garage/">Create an account or sign in</a> to keep your garage on all your devices.`;
+    };
     const render = () => {
       const g = get();
       if (!g.cars.length) { gp.innerHTML = `<div class="gempty"><p><b>No vehicles yet.</b></p><p>Pick your vehicle, then tap <b>Save to My Garage</b> on its page.</p><a class="btn r" href="/">Pick your vehicle</a></div>`; return; }
@@ -183,11 +267,11 @@ if (job) {
       const card = b.closest(".gcar"), id = card.dataset.id, g = get(), c = g.cars.find(x => x.id == id); if (!c) return;
       const act = b.dataset.act;
       if (act == "open") go(c);
-      else if (act == "def") { g.def = id; put(g); render(); }
+      else if (act == "def") { g.def = id; put(g); }
       else if (act == "edit") { card.querySelector("form").hidden = false; card.querySelector(".gact").hidden = true; }
       else if (act == "cancel") { card.querySelector("form").hidden = true; card.querySelector(".gact").hidden = false; }
       else if (act == "rm") {
-        if (b.dataset.sure) { g.cars = g.cars.filter(x => x.id != id); put(g); render(); }
+        if (b.dataset.sure) { g.cars = g.cars.filter(x => x.id != id); put(g); }
         else { b.dataset.sure = 1; b.textContent = "Tap again to remove"; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = "Remove"; } }, 4000); }
       }
     });
@@ -196,8 +280,35 @@ if (job) {
       const f = e.target, id = f.closest(".gcar").dataset.id, g = get(), c = g.cars.find(x => x.id == id); if (!c) return;
       c.year = +f.elements.year.value || null; c.eng = f.elements.eng.value || ""; c.nick = f.elements.nick.value.trim().slice(0, 30); put(g);
       if (c.eng) save("rtg-eng-" + c.vid, c.eng);
-      render();
     });
-    render();
+    document.addEventListener("rtg-garage", () => { render(); syncNote(); });
+    render(); syncNote();
+  }
+
+  // Account page
+  const ac = $("#acct");
+  if (ac) {
+    const next = new URLSearchParams(location.search).get("next");
+    const safeNext = next && /^\/[a-z0-9\-\/]*$/i.test(next) ? next : null;
+    const draw = async () => {
+      ac.innerHTML = `<p class="sub">Loading...</p>`;
+      const u = await user();
+      if (!u) {
+        ac.innerHTML = `<p>Create a free account to keep <b>My Garage</b> on your phone and computer. Repair guides never need an account.</p><div class="authbox"></div>`;
+        authForm(ac.querySelector(".authbox"), () => { if (safeNext) location.href = safeNext; else draw(); });
+        return;
+      }
+      ac.innerHTML = `<p>Signed in as <b>${esc(u.email || "")}</b>.</p><p><a class="btn r" href="/garage/">Go to My Garage</a> <button type="button" class="btn" id="so">Sign out</button></p>
+<h2>Delete account</h2><p class="sub">This removes your account and your saved vehicles from our servers. It can't be undone.</p><button type="button" class="btn" id="del">Delete my account</button><p class="aerr" id="derr" aria-live="polite"></p>`;
+      $("#so").onclick = async () => { const c = await sb(); await c.auth.signOut(); save(GK, { v: 1, cars: [], def: null }); announce(); draw(); };
+      $("#del").onclick = async e => {
+        const b = e.target;
+        if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Tap again to delete for good"; return; }
+        b.disabled = true;
+        try { const c = await sb(); const { error } = await c.rpc("delete_my_account"); if (error) throw error; await c.auth.signOut(); save(GK, { v: 1, cars: [], def: null }); announce(); ac.innerHTML = `<p><b>Your account was deleted.</b></p><p><a href="/">Back to RightToolGarage</a></p>`; }
+        catch (x) { $("#derr").textContent = "Couldn't delete right now: " + (x.message || x); b.disabled = false; }
+      };
+    };
+    draw();
   }
 }

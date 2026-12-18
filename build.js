@@ -41,7 +41,7 @@ ${extraHead}
 <nav><div class="w"><a href="/" class="logo"><b>Right<span>Tool</span>Garage</b></a><div class="srch"><label for="q" class="vh">Search vehicles and repairs</label><input id="q" type="search" placeholder="Search: civic oil change" autocomplete="off"><div id="qr" role="listbox"></div></div><div class="links"><a href="/all/">Vehicles</a><a href="/repairs/">Repairs</a><a href="/garage/" class="glink">My Garage<span id="gc" class="gc" hidden></span></a></div></div></nav>
 <div class="note"><div class="w">Beta: guides are still being checked. Confirm sizes with your service manual.</div></div>
 ${body}
-<footer><div class="w"><div><b>Right<span>Tool</span>Garage</b><p>Parts and tool checklists for DIY car repairs.</p></div><div class="fl"><a href="/all/">All vehicles</a><a href="/repairs/">All repairs</a><a href="/about/">About and disclaimer</a></div></div></footer>
+<footer><div class="w"><div><b>Right<span>Tool</span>Garage</b><p>Parts and tool checklists for DIY car repairs.</p></div><div class="fl"><a href="/all/">All vehicles</a><a href="/repairs/">All repairs</a><a href="/garage/">My Garage</a><a href="/account/">Account</a><a href="/about/">About and disclaimer</a></div></div></footer>
 <script src="/app.js" defer></script>
 </body>
 </html>
@@ -77,9 +77,16 @@ function garage() {
   const body = `<main><div class="w" style="max-width:900px"><div class="crumb"><a href="/">Home</a> / My Garage</div><h1 style="font-size:clamp(34px,5vw,48px)">My Garage</h1>
 <p class="sub">Save your vehicles to jump straight to their repairs. Your default vehicle shows first.</p>
 <div id="garage"><noscript><p>My Garage needs JavaScript turned on.</p></noscript></div>
-<p class="sub gnote">Saved on this device only. Sign-in to keep your garage on all your devices is coming soon.</p></div></main>
+<p class="sub gnote" id="gsync"></p></div></main>
 <script type="application/json" id="vdata">${JSON.stringify(pickData).replace(/</g, "\\u003c")}</script>`;
   return page({ title: "My Garage | RightToolGarage", desc: "Your saved vehicles on RightToolGarage.", url: "/garage/", body, extraHead: '<meta name="robots" content="noindex">' });
+}
+
+function account() {
+  const body = `<main><div class="w" style="max-width:640px"><div class="crumb"><a href="/">Home</a> / Account</div><h1 style="font-size:clamp(34px,5vw,48px)">Your account</h1>
+<div id="acct"><noscript><p>Accounts need JavaScript turned on.</p></noscript></div>
+<p class="sub" style="margin-top:24px">We only store your email and the vehicles you save. See <a href="/about/#privacy">privacy</a>.</p></div></main>`;
+  return page({ title: "Your account | RightToolGarage", desc: "Sign in to keep My Garage on all your devices.", url: "/account/", body, extraHead: '<meta name="robots" content="noindex">' });
 }
 
 function all() {
@@ -101,6 +108,7 @@ function vehicle(v) {
 <label><span>Engine <span class="opt">(optional)</span></span><select name="eng"><option value="">Not sure</option>${engines(v).map(e => `<option>${esc(e)}</option>`).join("")}</select></label>
 <label class="wide"><span>Nickname <span class="opt">(optional)</span></span><input name="nick" maxlength="30" placeholder="Truck, Daily driver..." autocomplete="off"></label>
 <div class="wide gbtns"><button class="btn r" type="submit">Save</button><button class="btn" type="button" id="gscancel">Cancel</button></div></form>
+<div id="gsauth" class="gauth" hidden><p><b>Keep your garage on every device.</b> Create a free account or sign in, and your vehicle is saved right after.</p><div class="authbox"></div><button type="button" class="linkbtn" id="gslocal">No thanks, just save it on this device</button></div>
 <div id="gother" class="gother" hidden></div></div>
 <section class="repairs" aria-labelledby="ch"><h2 id="ch">Choose a repair <span class="cnt">(${J.length})</span></h2>
 <div class="tabs" role="tablist" hidden>${GROUPS.map(([g, label]) => `<button type="button" role="tab" data-t="${g}">${esc(label)}</button>`).join("")}<button type="button" role="tab" data-t="all">All ${J.length}</button></div>
@@ -187,6 +195,7 @@ function about() {
 <h2>How accurate are the guides?</h2><p>Guides are drafts until they are checked against the service manual for that vehicle. Sizes marked "to confirm" have not been checked. Vehicles can differ by engine, trim and drivetrain, so always confirm with your service manual or a mechanic, especially for brakes.</p>
 <h2>Shop links</h2><p>Shop links open a product search on Amazon. Check the store's fitment tool for your exact vehicle before buying. If we join affiliate programs, we may earn a small commission at no extra cost to you, and this page will say so.</p>
 <h2>Found a mistake?</h2><p>Use the "Something was missing" button on any guide. Every report is read and used to fix the list.</p>
+<h2 id="privacy">Privacy</h2><p>You can use every guide without an account. If you create one, we store your email address and the vehicles you save in My Garage, so they show up on all your devices. We don't sell your data. Your "need to buy" checklists stay on your device. You can delete your account and saved vehicles at any time from the <a href="/account/">account page</a>.</p>
 <h2>Safety</h2><p>Car repair carries risk. Use jack stands, wear eye protection, and get professional help if you're unsure. You are responsible for work you do on your vehicle.</p></div></main>`;
   return page({ title: "About and disclaimer | RightToolGarage", desc: "How RightToolGarage guides are made, how accurate they are, and how shop links work.", url: "/about/", body });
 }
@@ -201,6 +210,8 @@ w("repairs/index.html", repairsIndex()); urls.push("/repairs/");
 for (const j of J) { w(`repairs/${j.id}/index.html`, repair(j)); urls.push(rUrl(j)); }
 w("about/index.html", about()); urls.push("/about/");
 w("garage/index.html", garage());
+w("account/index.html", account());
+for (const f of fs.readdirSync(path.join(here, "vendor"))) w("vendor/" + f, fs.readFileSync(path.join(here, "vendor", f)));
 for (const v of V) {
   w(v.id + "/index.html", vehicle(v)); urls.push(vUrl(v));
   for (const j of J) { w(`${v.id}/${j.id}/index.html`, job(v, j)); urls.push(jUrl(v, j)); }
