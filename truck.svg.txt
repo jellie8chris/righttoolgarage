@@ -1,0 +1,11 @@
+<svg class="ill" viewBox="0 0 420 300" role="img" aria-label="Pickup truck on a jack stand with a socket wrench">
+<rect x="0" y="250" width="420" height="8" rx="4" fill="#16181b" opacity=".35"/>
+<path d="M40 190 L60 150 L150 150 L180 105 L260 105 L285 150 L380 155 L390 190 L390 215 L40 215 Z" fill="#fff"/>
+<path d="M190 115 L250 115 L270 150 L172 150 Z" fill="#9fb3c8"/>
+<rect x="40" y="190" width="350" height="8" fill="#16181b" opacity=".2"/>
+<circle cx="110" cy="218" r="34" fill="#16181b"/><circle cx="110" cy="218" r="15" fill="#c9ced4"/>
+<circle cx="320" cy="214" r="34" fill="#16181b"/><circle cx="320" cy="214" r="15" fill="#c9ced4"/>
+<g fill="#ffc629"><rect x="300" y="250" width="40" height="6"/><path d="M308 250 L316 226 L324 226 L332 250 Z"/></g>
+<g transform="translate(70 40) rotate(-25)"><rect x="0" y="0" width="120" height="16" rx="8" fill="#ffc629"/><circle cx="128" cy="8" r="18" fill="#ffc629"/><circle cx="128" cy="8" r="8" fill="#c8102e"/></g>
+<text x="118" y="290" fill="#fff" font-family="Barlow Condensed" font-size="16" opacity=".9">21mm · 13mm · torque 150 lb-ft</text>
+</svg>
