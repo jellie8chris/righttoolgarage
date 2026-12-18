@@ -1,5 +1,5 @@
 [build]
-  command = "node build.js"
+  command = "node build.js && echo $COMMIT_REF > public/version.txt"
   publish = "public"
 
 [build.environment]
