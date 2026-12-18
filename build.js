@@ -15,6 +15,9 @@ const vName = v => v.make + " " + v.model;
 // keep "F-150" and "2015-2020" from breaking at the hyphen in big titles
 const nb = s => esc(s).replace(/(\S+-\S+)/g, '<span class="nw">$1</span>');
 const amz = q => "https://www.amazon.com/s?k=" + encodeURIComponent(q);
+const yt = q => "https://www.youtube.com/results?search_query=" + encodeURIComponent(q);
+const ytName = v => v.model.replace(/\s*\(.*?\)/g, "").split(" / ")[0];
+const ytJob = j => /replacement|change/i.test(j.name) ? j.name.toLowerCase() : j.name.toLowerCase() + " replacement";
 const vUrl = v => `/${v.id}/`;
 const jUrl = (v, j) => `/${v.id}/${j.id}/`;
 const rUrl = j => `/repairs/${j.id}/`;
@@ -153,6 +156,7 @@ function job(v, j) {
   const tools = j.tools(v).map(([id, note, size, key]) => { const t = T[id]; return { name: t ? t[0] : note, note: t ? (note || "") : "", size: size || "", unsure: !!key && !chk.includes(key), ok: !!key && chk.includes(key) }; });
   const parts = j.parts(v);
   const q = n => `${v.make} ${v.model} ${v.y[0]}-${v.y[1]} ${n}`;
+  const vq = `${v.y[0]}-${v.y[1]} ${v.make} ${ytName(v)} ${ytJob(j)}`;
   const li = (k, name, size, sub, unsure, query, ok) => `<li><input type="checkbox" data-k="${k}" data-n="${esc((size ? size + " " : "") + name)}" aria-label="I need ${esc(name)}"><div><span class="nm">${esc(name)}</span>${size ? `<span class="sz">${esc(size)}</span>` : ""}${unsure ? `<span class="q">size to confirm</span>` : ""}${ok ? `<span class="ok">checked</span>` : ""}${sub ? `<div class="sub">${esc(sub)}</div>` : ""}</div><a class="buy" href="${amz(query)}" data-q="${esc(query)}"${k[0] == "p" && ENG.has(j.id) ? ' data-eng="1"' : ""} target="_blank" rel="nofollow sponsored noopener">Shop</a></li>`;
   const title = `${yrs(v)} ${vName(v)} ${j.name.toLowerCase()}: parts and tools you need`;
   const toolSummary = tools.filter(t => t.size).map(t => t.size + " " + t.name.toLowerCase()).slice(0, 3).join(", ");
@@ -163,6 +167,7 @@ function job(v, j) {
 ${chk.length ? `<div class="draft part"><b>Partly checked.</b> Items marked "checked" match the sources listed at the bottom of this page. Items marked "to confirm" still need checking.</div>` : `<div class="draft"><b>Draft guide.</b> Not yet checked against the service manual. Items marked "to confirm" need checking before you rely on them.</div>`}
 <h1>${nb(title)}</h1>
 <div class="facts"><div class="fact"><b>${j.diff}</b><span>Difficulty</span></div><div class="fact"><b>${esc(j.time)}</b><span>Time</span></div><div class="fact"><b>${esc(v.lug)}</b><span>Lug nut socket ${chk.includes("lug") ? "(checked)" : "(typical, confirm)"}</span></div><div class="fact"><b>${v.lugT} lb-ft</b><span>Lug nut torque ${chk.includes("lugT") ? "(checked)" : "(typical, confirm)"}</span></div></div>
+<div class="vid"><a class="vbtn" href="${yt(vq)}" data-yt="${esc(vq)}" target="_blank" rel="noopener"><span class="play" aria-hidden="true"></span><span><b>Watch this job on YouTube</b><small>Videos for the ${esc(yrs(v) + " " + v.make + " " + ytName(v))}. Pause at each step and match the tools to the list below.</small></span></a><a class="valt" href="${yt("1A Auto " + vq)}" data-yt="${esc("1A Auto " + vq)}" target="_blank" rel="noopener">1A Auto videos</a></div>
 ${ENG.has(j.id) ? `<div class="eng"><label for="en">Your engine<select id="en" data-v="${v.id}"><option value="">Choose engine</option>${engines(v).map(e => `<option>${esc(e)}</option>`).join("")}</select></label><span class="sub">Parts for this job depend on the engine. Shop links will include it.</span></div>` : ""}
 <h2>Parts to buy</h2><p class="sub">Tick each part you need to buy. Shop links search for your vehicle. Check the store's fit check for your exact trim before buying.</p><ul class="items">${parts.map((p, i) => li("p" + i, p[0], "", p[1], 0, q(p[0].includes("/") ? p[0].split(",")[0] : p[0]))).join("")}</ul>
 <h2>Tools you need</h2><p class="sub">Tick each tool you need to buy. Ticked items go on your shopping list.</p>
@@ -180,7 +185,6 @@ ${v.src ? `<h2>Sources checked</h2><ul class="srcs">${v.src.map(([t, u]) => `<li
 <div class="box safe"><h3>Before you start</h3><ul>${safety(j, tools).map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>
 <div class="box"><h3>Sockets and wrenches by size</h3>${tools.some(t => t.unsure) ? `<p class="sub">Some sizes still to confirm.</p>` : ""}<ul class="sizes">${sizes(v, tools).map(x => `<li><b>${esc(x[0])}</b> ${esc(x[1])}</li>`).join("")}</ul></div>
 <div class="box"><h3>Your shopping list</h3><div id="need"></div><div class="row" style="margin-top:10px"><button class="btn p" id="cp" type="button">Copy list</button><button class="btn" id="pr" type="button">Print page</button><span id="cpm" class="sub" aria-live="polite"></span></div></div>
-<div class="box"><h3>Watch it done</h3><p class="sub">A free video of the full job.</p><a class="buy" style="background:#16181b" href="https://www.youtube.com/results?search_query=${encodeURIComponent(q(j.name + " replacement"))}" target="_blank" rel="noopener">Find a video</a></div>
 <div class="box"><h3>Did this list work for you?</h3><div class="row"><button class="btn" type="button" data-f="yes">Yes, it worked</button><button class="btn" type="button" data-f="no">Something was missing</button></div>
 <form name="feedback" method="POST" data-netlify="true" netlify-honeypot="bot-field" id="fbf" hidden>
 <input type="hidden" name="form-name" value="feedback"><input type="hidden" name="page" value="${esc(jUrl(v, j))}"><input type="hidden" name="worked" id="worked" value="">

@@ -249,3 +249,15 @@ main{padding:40px 0 72px}
 @media(max-width:520px){.specs{grid-template-columns:minmax(0,1fr);gap:2px;width:auto}.specs dd{margin-bottom:8px}.specs dd:last-child{margin-bottom:0}}
 .nw{white-space:nowrap}
 .seeall,.hrow a,.more a{color:var(--redd)}
+
+/* video box (2026-12-18) */
+.vid{display:flex;align-items:center;justify-content:space-between;gap:10px 18px;flex-wrap:wrap;margin:18px 0 6px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--steel)}
+.vbtn{display:flex;align-items:center;gap:12px;color:var(--ink);text-decoration:none;min-width:0;flex:1 1 320px}
+.vbtn b{display:block;font-size:17px}
+.vbtn small{display:block;color:var(--mut);font-size:14px;line-height:1.4}
+.vbtn:hover b{text-decoration:underline}
+.play{flex:none;width:44px;height:31px;border-radius:9px;background:#e00;position:relative}
+.play::after{content:"";position:absolute;left:18px;top:9px;border-left:11px solid #fff;border-top:6.5px solid transparent;border-bottom:6.5px solid transparent}
+.valt{color:var(--redd);font-weight:600;font-size:15px;white-space:nowrap}
+@media (max-width:640px){.valt{margin-left:56px}}
+@media print{.vid{display:none}}
