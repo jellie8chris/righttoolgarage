@@ -79,7 +79,7 @@ footer .w{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between}
 /* review fixes */
 .note{font-size:13px;padding:4px 0}
 nav .w{flex-wrap:nowrap;gap:14px}
-nav .logo{flex:none;opacity:1}
+nav .logo{flex:none;opacity:1;display:flex;align-items:center;gap:8px}nav .logo img{display:block}
 nav .links{display:flex;gap:16px;flex:none}
 .srch{margin-left:auto}
 .hero p{font-size:17px}
@@ -261,3 +261,4 @@ main{padding:40px 0 72px}
 .valt{color:var(--redd);font-weight:600;font-size:15px;white-space:nowrap}
 @media (max-width:640px){.valt{margin-left:56px}}
 @media print{.vid{display:none}}
+footer .fb img{display:inline-block;vertical-align:-3px;margin-right:6px}

@@ -41,13 +41,18 @@ function page({ title, desc, url, body, extraHead = "" }) {
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#16181b">
 ${extraHead}
 </head>
 <body>
-<nav><div class="w"><a href="/" class="logo"><b>Right<span>Tool</span>Garage</b></a><div class="srch"><label for="q" class="vh">Search vehicles and repairs</label><input id="q" type="search" placeholder="Search: civic oil change" autocomplete="off"><div id="qr" role="listbox"></div></div><div class="links"><a href="/all/">Vehicles</a><a href="/repairs/">Repairs</a><a href="/garage/" class="glink">My Garage<span id="gc" class="gc" hidden></span></a></div></div></nav>
+<nav><div class="w"><a href="/" class="logo"><img src="/favicon.svg" alt="" width="28" height="28"><b>Right<span>Tool</span>Garage</b></a><div class="srch"><label for="q" class="vh">Search vehicles and repairs</label><input id="q" type="search" placeholder="Search: civic oil change" autocomplete="off"><div id="qr" role="listbox"></div></div><div class="links"><a href="/all/">Vehicles</a><a href="/repairs/">Repairs</a><a href="/garage/" class="glink">My Garage<span id="gc" class="gc" hidden></span></a></div></div></nav>
 <div class="note"><div class="w">Beta: guides are still being checked. Confirm sizes with your service manual.</div></div>
 ${body}
-<footer><div class="w"><div><b>Right<span>Tool</span>Garage</b><p>Parts and tool checklists for DIY car repairs.</p></div><div class="fl"><a href="/all/">All vehicles</a><a href="/repairs/">All repairs</a><a href="/garage/">My Garage</a><a href="/account/">Account</a><a href="/about/">About and disclaimer</a></div></div></footer>
+<footer><div class="w"><div><b class="fb"><img src="/favicon.svg" alt="" width="22" height="22">Right<span>Tool</span>Garage</b><p>Parts and tool checklists for DIY car repairs.</p></div><div class="fl"><a href="/all/">All vehicles</a><a href="/repairs/">All repairs</a><a href="/garage/">My Garage</a><a href="/account/">Account</a><a href="/about/">About and disclaimer</a></div></div></footer>
 <script src="/app.js" defer></script>
 </body>
 </html>
@@ -230,6 +235,7 @@ w("about/index.html", about()); urls.push("/about/");
 w("garage/index.html", garage());
 w("account/index.html", account());
 for (const f of fs.readdirSync(path.join(here, "vendor"))) w("vendor/" + f, fs.readFileSync(path.join(here, "vendor", f)));
+for (const f of fs.readdirSync(path.join(here, "icons"))) w(f, fs.readFileSync(path.join(here, "icons", f)));
 for (const v of V) {
   w(v.id + "/index.html", vehicle(v)); urls.push(vUrl(v));
   for (const j of J) { w(`${v.id}/${j.id}/index.html`, job(v, j)); urls.push(jUrl(v, j)); }
