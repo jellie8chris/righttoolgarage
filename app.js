@@ -94,6 +94,7 @@ if (job) {
   if (es) {
     const k = "rtg-eng-" + es.dataset.v, upd = () => {
       document.querySelectorAll("a[data-eng]").forEach(a => a.href = "https://www.amazon.com/s?k=" + encodeURIComponent(a.dataset.q + (es.value ? " " + es.value : "")));
+      document.querySelectorAll("a[data-yt]").forEach(a => a.href = "https://www.youtube.com/results?search_query=" + encodeURIComponent(a.dataset.yt + (es.value ? " " + es.value : "")));
     };
     const saved = load(k, ""); if ([...es.options].some(o => o.value == saved)) es.value = saved;
     es.onchange = () => { save(k, es.value); upd() }; upd();
