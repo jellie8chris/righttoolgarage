@@ -15,7 +15,8 @@ const yrs = v => v.y[0] + "-" + v.y[1];
 const vName = v => v.make + " " + v.model;
 // keep "F-150" and "2015-2020" from breaking at the hyphen in big titles
 const nb = s => esc(s).replace(/(\S+-\S+)/g, '<span class="nw">$1</span>');
-const amz = q => "https://www.amazon.com/s?k=" + encodeURIComponent(q);
+const AMZ_TAG = "righttoolgara-20";
+const amz = q => "https://www.amazon.com/s?k=" + encodeURIComponent(q) + "&tag=" + AMZ_TAG;
 const yt = q => "https://www.youtube.com/results?search_query=" + encodeURIComponent(q);
 const ytName = v => v.model.replace(/\s*\(.*?\)/g, "").split(" / ")[0];
 const ytJob = j => /replacement|change/i.test(j.name) ? j.name.toLowerCase() : j.name.toLowerCase() + " replacement";
@@ -65,7 +66,7 @@ ${extraHead}
 <nav><div class="w"><a href="/" class="logo"><img src="/favicon.svg" alt="" width="28" height="28"><b>Right<span>Tool</span>Garage</b></a><div class="srch"><label for="q" class="vh">Search vehicles and repairs</label><input id="q" type="search" placeholder="Search: civic oil change" autocomplete="off"><div id="qr" role="listbox"></div></div><div class="links"><a href="/all/">Vehicles</a><a href="/repairs/">Repairs</a><a href="/garage/" class="glink">My Garage<span id="gc" class="gc" hidden></span></a></div></div></nav>
 <div class="note"><div class="w">Beta: guides are still being checked. Confirm sizes with your service manual.</div></div>
 ${body}
-<footer><div class="w"><div><b class="fb"><img src="/favicon.svg" alt="" width="22" height="22">Right<span>Tool</span>Garage</b><p>Parts and tool checklists for DIY car repairs.</p></div><div class="fl"><a href="/all/">All vehicles</a><a href="/repairs/">All repairs</a><a href="/garage/">My Garage</a><a href="/account/">Account</a><a href="/about/">About and disclaimer</a></div></div></footer>
+<footer><div class="w"><div><b class="fb"><img src="/favicon.svg" alt="" width="22" height="22">Right<span>Tool</span>Garage</b><p>Parts and tool checklists for DIY car repairs.</p><p class="disc">As an Amazon Associate, RightToolGarage earns from qualifying purchases.</p></div><div class="fl"><a href="/all/">All vehicles</a><a href="/repairs/">All repairs</a><a href="/garage/">My Garage</a><a href="/account/">Account</a><a href="/about/">About and disclaimer</a></div></div></footer>
 <script src="/app.js" defer></script>
 </body>
 </html>
@@ -215,7 +216,7 @@ ${chk.length ? `<div class="draft part"><b>Partly checked.</b> Items marked "che
 <div class="facts"><div class="fact"><b>${j.diff}</b><span>Difficulty</span></div><div class="fact"><b>${esc(j.time)}</b><span>Time</span></div><div class="fact"><b>${esc(v.lug)}</b><span>Lug nut socket ${chk.includes("lug") ? "(checked)" : "(typical, confirm)"}</span></div><div class="fact"><b>${v.lugT} lb-ft</b><span>Lug nut torque ${chk.includes("lugT") ? "(checked)" : "(typical, confirm)"}</span></div></div>
 <div class="vid"><a class="vbtn" href="${yt(vq)}" data-yt="${esc(vq)}" target="_blank" rel="noopener"><span class="play" aria-hidden="true"></span><span><b>Watch this job on YouTube</b><small>Videos for the ${esc(yrs(v) + " " + v.make + " " + ytName(v))}. Pause at each step and match the tools to the list below.</small></span></a><a class="valt" href="${yt("1A Auto " + vq)}" data-yt="${esc("1A Auto " + vq)}" target="_blank" rel="noopener">1A Auto videos</a></div>
 ${ENG.has(j.id) ? `<div class="eng"><label for="en">Your engine<select id="en" data-v="${v.id}"><option value="">Choose engine</option>${engines(v).map(e => `<option>${esc(e)}</option>`).join("")}</select></label><span class="sub">Parts for this job depend on the engine. Shop links will include it.</span></div>` : ""}
-<h2>Parts to buy</h2><p class="sub">Tick each part you need to buy. Shop links search for your vehicle. Check the store's fit check for your exact trim before buying.</p><ul class="items">${parts.map((p, i) => li("p" + i, p[0], "", p[1], 0, q(p[0].includes("/") ? p[0].split(",")[0] : p[0]))).join("")}</ul>
+<h2>Parts to buy</h2><p class="sub">Tick each part you need to buy. Shop links search Amazon for your vehicle. Check the store's fit check for your exact trim before buying. We earn a small commission on purchases, at no extra cost to you.</p><ul class="items">${parts.map((p, i) => li("p" + i, p[0], "", p[1], 0, q(p[0].includes("/") ? p[0].split(",")[0] : p[0]))).join("")}</ul>
 <h2>Tools you need</h2><p class="sub">Tick each tool you need to buy. Ticked items go on your shopping list.</p>
 <ul class="items">${tools.map((t, i) => li("t" + i, t.name, t.size, t.note, t.unsure, t.size ? t.size + " " + t.name : t.name, t.ok)).join("")}</ul>
 ${j.note ? `<p class="callout">${esc(j.note)}</p>` : ""}
@@ -260,7 +261,7 @@ function about() {
   const body = `<main><div class="w" style="max-width:760px"><h1 style="font-size:44px">About RightToolGarage</h1>
 <p>RightToolGarage helps DIYers get ready for a repair: the parts to buy, the tools and socket sizes to have on hand, and the steps in short.</p>
 <h2>How accurate are the guides?</h2><p>Guides are drafts until they are checked against the service manual for that vehicle. Sizes marked "to confirm" have not been checked. Vehicles can differ by engine, trim and drivetrain, so always confirm with your service manual or a mechanic, especially for brakes.</p>
-<h2>Shop links</h2><p>Shop links open a product search on Amazon. Check the store's fitment tool for your exact vehicle before buying. If we join affiliate programs, we may earn a small commission at no extra cost to you, and this page will say so.</p>
+<h2>Shop links</h2><p>Shop links open a product search on Amazon. Check the store's fitment tool for your exact vehicle before buying. As an Amazon Associate, RightToolGarage earns from qualifying purchases. If you buy through a Shop link, we may earn a small commission at no extra cost to you. It doesn't change what we list: parts and tools are chosen for the job, not for the commission.</p>
 <h2>Found a mistake?</h2><p>Use the "Something was missing" button on any guide. Every report is read and used to fix the list.</p>
 <h2 id="privacy">Privacy</h2><p>You can use every guide without an account. If you create one, we store your email address and the vehicles you save in My Garage, so they show up on all your devices. We don't sell your data. Your "need to buy" checklists stay on your device. You can delete your account and saved vehicles at any time from the <a href="/account/">account page</a>.</p>
 <h2>Safety</h2><p>Car repair carries risk. Use jack stands, wear eye protection, and get professional help if you're unsure. You are responsible for work you do on your vehicle.</p></div></main>`;
