@@ -192,13 +192,20 @@ function quick(v, j, tools, parts) {
   const plain = (sized.length ? `Sockets: ${sock.join(", ")}.` : `Tools: ${otherTools.join(", ")}.`) + (torque ? " " + torque.replace(" is ", " ") : "") + (extra ? " " + extra : "");
   return { html, plain };
 }
+// One-set suggestion for jobs that need several sockets
+function kit(tools) {
+  const n = tools.filter(t => /socket|ratchet|breaker|wrench/i.test(t.name)).length;
+  if (n < 3) return "";
+  return `<div class="kit"><div><b>Missing several of these?</b><span class="sub">A mechanic's tool set with metric sockets, a ratchet and extensions often costs less than buying them one at a time, and covers most jobs on this site.</span></div><a class="buy" href="${amz("mechanics tool set metric sockets ratchet")}" target="_blank" rel="nofollow sponsored noopener">Shop tool sets</a></div>`;
+}
+
 function job(v, j) {
   const chk = v.chk || [];
   const tools = j.tools(v).map(([id, note, size, key]) => { const t = T[id]; return { name: t ? t[0] : note, note: t ? (note || "") : "", size: size || "", unsure: !!key && !chk.includes(key), ok: !!key && chk.includes(key) }; });
   const parts = j.parts(v);
   const q = n => `${v.make} ${v.model} ${v.y[0]}-${v.y[1]} ${n}`;
   const vq = `${v.y[0]}-${v.y[1]} ${v.make} ${ytName(v)} ${ytJob(j)}`;
-  const li = (k, name, size, sub, unsure, query, ok) => `<li><input type="checkbox" data-k="${k}" data-n="${esc((size ? size + " " : "") + name)}" aria-label="I need ${esc(name)}"><div><span class="nm">${esc(name)}</span>${size ? `<span class="sz">${esc(size)}</span>` : ""}${unsure ? `<span class="q">size to confirm</span>` : ""}${ok ? `<span class="ok">checked</span>` : ""}${sub ? `<div class="sub">${esc(sub)}</div>` : ""}</div><a class="buy" href="${amz(query)}" data-q="${esc(query)}"${k[0] == "p" && ENG.has(j.id) ? ' data-eng="1"' : ""} target="_blank" rel="nofollow sponsored noopener">Shop</a></li>`;
+  const li = (k, name, size, sub, unsure, query, ok) => `<li><input type="checkbox" data-k="${k}" data-n="${esc((size ? size + " " : "") + name)}" aria-label="I need ${esc(name)}"><div><span class="nm">${esc(name)}</span>${size ? `<span class="sz">${esc(size)}</span>` : ""}${unsure ? `<span class="q">size to confirm</span>` : ""}${ok ? `<span class="ok">checked</span>` : ""}${sub ? `<div class="sub">${esc(sub)}</div>` : ""}</div><a class="buy" href="${amz(query)}" data-q="${esc(query)}"${k[0] == "p" && ENG.has(j.id) ? ' data-eng="1"' : ""} target="_blank" rel="nofollow sponsored noopener">Shop<span class="oa">on Amazon</span></a></li>`;
   const hasSizes = tools.some(t => t.size && /\d/.test(t.size)) || tools.some(t => /lug (nut|bolt) socket/.test(t.note));
   const title = `${yrs(v)} ${vName(v)} ${short(j).toLowerCase()}: ${hasSizes ? "socket sizes, parts and tools" : "parts and tools you need"}`;
   let htmlTitle = `${yrs(v)} ${vName(v)} ${short(j)}: ${hasSizes ? "Socket Sizes, Parts & Tools" : "Parts & Tools"}`;
@@ -213,12 +220,14 @@ function job(v, j) {
 ${chk.length ? `<div class="draft part"><b>Partly checked.</b> Items marked "checked" match the sources listed at the bottom of this page. Items marked "to confirm" still need checking.</div>` : `<div class="draft"><b>Draft guide.</b> Not yet checked against the service manual. Items marked "to confirm" need checking before you rely on them.</div>`}
 <h1>${nb(title)}</h1>
 <div class="qa"><p><b>Quick answer.</b> ${qa.html}</p><p class="fits">${esc(fitsLine(v))}</p></div>
+<a class="jump" href="#buy">See the parts and tools to buy <span aria-hidden="true">&darr;</span></a>
 <div class="facts"><div class="fact"><b>${j.diff}</b><span>Difficulty</span></div><div class="fact"><b>${esc(j.time)}</b><span>Time</span></div><div class="fact"><b>${esc(v.lug)}</b><span>Lug nut socket ${chk.includes("lug") ? "(checked)" : "(typical, confirm)"}</span></div><div class="fact"><b>${v.lugT} lb-ft</b><span>Lug nut torque ${chk.includes("lugT") ? "(checked)" : "(typical, confirm)"}</span></div></div>
 <div class="vid"><a class="vbtn" href="${yt(vq)}" data-yt="${esc(vq)}" target="_blank" rel="noopener"><span class="play" aria-hidden="true"></span><span><b>Watch this job on YouTube</b><small>Videos for the ${esc(yrs(v) + " " + v.make + " " + ytName(v))}. Pause at each step and match the tools to the list below.</small></span></a><a class="valt" href="${yt("1A Auto " + vq)}" data-yt="${esc("1A Auto " + vq)}" target="_blank" rel="noopener">1A Auto videos</a></div>
 ${ENG.has(j.id) ? `<div class="eng"><label for="en">Your engine<select id="en" data-v="${v.id}"><option value="">Choose engine</option>${engines(v).map(e => `<option>${esc(e)}</option>`).join("")}</select></label><span class="sub">Parts for this job depend on the engine. Shop links will include it.</span></div>` : ""}
-<h2>Parts to buy</h2><p class="sub">Tick each part you need to buy. Shop links search Amazon for your vehicle. Check the store's fit check for your exact trim before buying. We earn a small commission on purchases, at no extra cost to you.</p><ul class="items">${parts.map((p, i) => li("p" + i, p[0], "", p[1], 0, q(p[0].includes("/") ? p[0].split(",")[0] : p[0]))).join("")}</ul>
-<h2>Tools you need</h2><p class="sub">Tick each tool you need to buy. Ticked items go on your shopping list.</p>
+<h2 id="buy">Parts to buy</h2><p class="sub">Tick what you need. Shop on Amazon opens the part for your ${esc(yrs(v) + " " + v.make + " " + v.model)}. Use Amazon's fit check for your exact trim before you buy. Paid links.</p><ul class="items">${parts.map((p, i) => li("p" + i, p[0], "", p[1], 0, q(p[0].includes("/") ? p[0].split(",")[0] : p[0]))).join("")}</ul>
+<h2>Tools you need</h2><p class="sub">Tick each tool you don't have yet. Ticked items go on your shopping list.</p>
 <ul class="items">${tools.map((t, i) => li("t" + i, t.name, t.size, t.note, t.unsure, t.size ? t.size + " " + t.name : t.name, t.ok)).join("")}</ul>
+${kit(tools)}
 ${j.note ? `<p class="callout">${esc(j.note)}</p>` : ""}
 ${j.id == "front-brakes" && v.brakeT ? `<p class="callout">Torque: ${esc(v.brakeT)}.</p>` : ""}
 ${v.lugNote ? `<p class="callout">${/lug bolts/.test(v.lugNote) ? "Lug bolts" : "Lug nuts"}: ${esc(v.lugNote.replace(/\.\s*$/, ""))}.</p>` : ""}
@@ -234,14 +243,14 @@ ${sameMake(v, 8).length ? `<h2>${esc(shortS(j))} on other ${esc(v.make)} vehicle
 </div><aside>
 <div class="box safe"><h3>Before you start</h3><ul>${safety(j, tools).map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>
 <div class="box"><h3>Sockets and wrenches by size</h3>${tools.some(t => t.unsure) ? `<p class="sub">Some sizes still to confirm.</p>` : ""}<ul class="sizes">${sizes(v, tools).map(x => `<li><b>${esc(x[0])}</b> ${esc(x[1])}</li>`).join("")}</ul></div>
-<div class="box"><h3>Your shopping list</h3><div id="need"></div><div class="row" style="margin-top:10px"><button class="btn p" id="cp" type="button">Copy list</button><button class="btn" id="pr" type="button">Print page</button><span id="cpm" class="sub" aria-live="polite"></span></div></div>
+<div class="box list" id="list"><h3>Your shopping list</h3><div id="need"></div><div class="row" style="margin-top:10px"><button class="btn p" id="cp" type="button">Copy list</button><button class="btn" id="pr" type="button">Print page</button><span id="cpm" class="sub" aria-live="polite"></span></div></div>
 <div class="box"><h3>Did this list work for you?</h3><div class="row"><button class="btn" type="button" data-f="yes">Yes, it worked</button><button class="btn" type="button" data-f="no">Something was missing</button></div>
 <form name="feedback" method="POST" data-netlify="true" netlify-honeypot="bot-field" id="fbf" hidden>
 <input type="hidden" name="form-name" value="feedback"><input type="hidden" name="page" value="${esc(jUrl(v, j))}"><input type="hidden" name="worked" id="worked" value="">
 <p class="vh"><label>Leave empty <input name="bot-field"></label></p>
 <label class="sub" for="miss">What was missing or wrong?</label><textarea id="miss" name="message" rows="3"></textarea>
 <button class="btn p" type="submit" style="margin-top:8px">Send</button></form><div id="fb" aria-live="polite"></div></div>
-</aside></div></div></main>`;
+</aside></div></div><div class="sbar" id="sbar" hidden><span id="sbn"></span><a href="#list" class="buy">See my list</a></div></main>`;
   return page({ title: htmlTitle, desc, url: jUrl(v, j), body, extraHead: ldScript(ld) + "\n" + ldScript(crumbLd([["Home", "/"], [yrs(v) + " " + vName(v), vUrl(v)], [j.name, jUrl(v, j)]])) });
 }
 

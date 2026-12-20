@@ -65,10 +65,14 @@ if (job) {
   const boxes = [...document.querySelectorAll("input[data-k]")];
   boxes.forEach(c => c.checked = !!have[c.dataset.k]);
   const draw = () => {
-    const n = boxes.filter(c => c.checked).map(c => c.dataset.n);
-    $("#need").innerHTML = n.length ? `<p class="sub">${n.length} item${n.length == 1 ? "" : "s"} to buy</p><ul style="margin:0;padding-left:18px">${n.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : `<p class="sub">Nothing yet. Tick the parts and tools you need to buy.</p>`;
+    const on = boxes.filter(c => c.checked), n = on.map(c => c.dataset.n);
+    $("#need").innerHTML = n.length ? `<p class="sub">${n.length} item${n.length == 1 ? "" : "s"} to buy. Shop each one below.</p><ul class="slist">${on.map(c => { const a = c.closest("li").querySelector(".buy"); return `<li><span>${esc(c.dataset.n)}</span><a class="buy" href="${esc(a.href)}" target="_blank" rel="nofollow sponsored noopener">Shop</a></li>` }).join("")}</ul>` : `<p class="sub">Nothing yet. Tick the parts and tools you need to buy.</p>`;
+    const sb = $("#sbar");
+    if (sb) { sb.hidden = !n.length || listSeen; $("#sbn").textContent = n.length + " item" + (n.length == 1 ? "" : "s") + " on your list"; }
     return n;
   };
+  let listSeen = false;
+  if ("IntersectionObserver" in window && $("#list")) new IntersectionObserver(es => { listSeen = es[0].isIntersecting; draw(); }).observe($("#list"));
   draw();
   boxes.forEach(c => c.onchange = () => { have[c.dataset.k] = c.checked; save(key, have); draw() });
   $("#cp").onclick = async () => {
@@ -97,7 +101,7 @@ if (job) {
       document.querySelectorAll("a[data-yt]").forEach(a => a.href = "https://www.youtube.com/results?search_query=" + encodeURIComponent(a.dataset.yt + (es.value ? " " + es.value : "")));
     };
     const saved = load(k, ""); if ([...es.options].some(o => o.value == saved)) es.value = saved;
-    es.onchange = () => { save(k, es.value); upd() }; upd();
+    es.onchange = () => { save(k, es.value); upd(); draw() }; upd(); draw();
   }
   const pr = $("#pr"); if (pr) pr.onclick = () => window.print();
 }
