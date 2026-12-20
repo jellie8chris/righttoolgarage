@@ -262,3 +262,7 @@ main{padding:40px 0 72px}
 @media (max-width:640px){.valt{margin-left:56px}}
 @media print{.vid{display:none}}
 footer .fb img{display:inline-block;vertical-align:-3px;margin-right:6px}
+.qa{border-left:4px solid var(--red);background:var(--steel);border-radius:0 8px 8px 0;padding:12px 16px;margin:4px 0 16px}
+.qa p{margin:0}
+.qa .fits{font-size:14px;color:var(--mut);margin-top:6px}
+.fitsv{margin:-4px 0 12px}
